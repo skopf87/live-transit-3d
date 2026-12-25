@@ -156,6 +156,9 @@ function baue(f){
     for(let k=0;k<n;k++){ const need=((S[k+1]-S[k])/art.vmax+rampe)*1e3, have=A[k+1]-D[k]; if(have<need-50){ const e=(need-have)/2; A[k]-=e; D[k]-=e; A[k+1]+=e; D[k+1]+=e; ok=false; } }
     if(ok) break; }
   f.A=A; f.D=D; f.i=0; f.k=0;
+  // Wo wendet die Fahrt (Kopfbahnhof)? Dort darf der Zug nicht über den Halt hinausragen.
+  f.wende=[]; const p={x:0,y:0}, q={x:0,y:0}, m={x:0,y:0};
+  if(schiene(f)) for(let k=1;k<n;k++){ if(S[k]<40||L-S[k]<40) continue; anWeg(f,S[k]-40,p); anWeg(f,S[k],m); anWeg(f,S[k]+40,q); const a=m.x-p.x,b=m.y-p.y,c=q.x-m.x,d=q.y-m.y; if((a*c+b*d)/((Math.hypot(a,b)*Math.hypot(c,d))||1)<-.3) f.wende.push(k); }
 }
 const profil=(u,r)=>u<=0?0:u>=1?1:u<r?u*u/(2*r*(1-r)):u>1-r?1-(1-u)*(1-u)/(2*r*(1-r)):(u-r/2)/(1-r);
 
@@ -172,7 +175,16 @@ function anWeg(f,s,o){                   // Punkt auf dem Weg, an den Enden gera
   const d=c[i+1]-c[i]||1,u=(s-c[i])/d; o.x=w[2*i]+(w[2*i+2]-w[2*i])*u; o.y=w[2*i+1]+(w[2*i+3]-w[2*i+1])*u; return o;
 }
 const _p={x:0,y:0};
-function ort(f,t){ const s=strecke(f,t); anWeg(f,s,_p); const e=f.ot?Math.exp(-(t-f.ot)/2500):0; return {s,x:_p.x+f.ox*e,y:_p.y+f.oy*e,ex:f.ox*e,ey:f.oy*e}; }
+const schiene=f=>f.art!=='BUS'&&f.art!=='COACH'&&f.art!=='FERRY';
+function laenge(f){ if(!f.wagen){ f.wagen=wagenVon(f,Z.region); f.lang=0; for(const w of f.wagen) f.lang+=w[1]+.4; } return f.lang; }
+/* Lage der Zugmitte: Am Anfang, am Ende und an Wendestellen liegt der ganze Zug auf dem Gleis davor bzw. dahinter,
+   statt mittig über dem Haltepunkt. Unterwegs geht das gleitend in die normale Lage über. */
+function mitte(f,s,t){
+  if(!schiene(f)) return s; const S=f.S; let lo=0, hi=S[S.length-1]; const h=laenge(f)/2;
+  for(const k of f.wende||[]){ const b=S[k]; if(s<b-.01||(s<b+.01&&t<(f.A[k]+f.D[k])/2)){ hi=b; break; } lo=b; }
+  const T=hi-lo; if(T<=2*h) return s-lo<T/2?lo+h:hi-h;                      // sehr kurzes Stück: an einem Ende ausrichten
+  const r=Math.min(4*h,T/2), e=s+h*Math.max(0,1-(s-lo)/r)-h*Math.max(0,1-(hi-s)/r); return Math.min(hi-h,Math.max(lo+h,e)); }
+function ort(f,t){ const s=mitte(f,strecke(f,t),t); anWeg(f,s,_p); const e=f.ot?Math.exp(-(t-f.ot)/2500):0; return {s,x:_p.x+f.ox*e,y:_p.y+f.oy*e,ex:f.ox*e,ey:f.oy*e}; }
 function sichtbar(f,t){ return f.weg&&t>=f.A[0]&&t<=f.D[f.D.length-1]; }
 function tempo(f,t){ return Math.max(0,(strecke(f,t+500)-strecke(f,t-500))*3.6); }
 function teilJetzt(f,t){ strecke(f,t); return f.teile[Math.min(f.k,f.teile.length-1)]; }

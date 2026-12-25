@@ -116,14 +116,14 @@ function stelle(t){
   const [s,w,n,o]=Z.region.bb, a=Geo.xy(w,n), b=Geo.xy(o,s); Z.grenze=[a[0]-1500,a[1]-1500,b[0]+1500,b[1]+1500];
   for(const f of fahrten.values()){
     if(!sichtbar(f,t)) continue; const p=ort(f,t); if(!inRegion(p.x,p.y)&&f!==Z.wahl) continue;
-    f.p=p; const sp=verspaetung(f,t); Z.zahl++; if(sp!=null) Z.live++; if(!aktiv(f)) continue; const c=farbe(f,t); M.push(f); f.c=c;
+    f.p=p; if(f.kp) f.kp.length=0; const sp=verspaetung(f,t); Z.zahl++; if(sp!=null) Z.live++; if(!aktiv(f)) continue; const c=farbe(f,t); M.push(f); f.c=c;
     if(!nah) { anWeg(f,p.s+6,pk); anWeg(f,p.s-6,pl); const d=Math.hypot(pk.x-pl.x,pk.y-pl.y)||1; f.cs=(pk.x-pl.x)/d; f.sn=(pk.y-pl.y)/d; continue; }
-    if(Z.folge&&Z.folge.f===f&&Z.folge.art==='fahrer'&&Z.folge.u>=1){ let L=0; for(const w of f.wagen||wagenVon(f,Z.region)) L+=w[1]; anWeg(f,p.s+L/2+7,pk); anWeg(f,p.s+L/2-3,pl); const d=Math.hypot(pk.x-pl.x,pk.y-pl.y); if(d>.1){ f.cs=(pk.x-pl.x)/d; f.sn=(pk.y-pl.y)/d; } continue; }
-    const wg=f.wagen||(f.wagen=wagenVon(f,Z.region)), [c1,c2]=lack(f,t,c), hl=f===Z.wahl?1:0; let L=0; for(const x of wg) L+=x[1]+.4;
+    if(Z.folge&&Z.folge.f===f&&Z.folge.art==='fahrer'&&Z.folge.u>=1){ const L=laenge(f); anWeg(f,p.s+L/2+7,pk); anWeg(f,p.s+L/2-3,pl); const d=Math.hypot(pk.x-pl.x,pk.y-pl.y); if(d>.1){ f.cs=(pk.x-pl.x)/d; f.sn=(pk.y-pl.y)/d; } continue; }
+    const L=laenge(f), wg=f.wagen, [c1,c2]=lack(f,t,c), hl=f===Z.wahl?1:0, kp=f.kp||(f.kp=[]); kp.length=0;
     const quer=f.art==='BUS'||f.art==='COACH'?1.7:0; let q=p.s+L/2, nr=0;
     for(const [k,len,dir] of wg){ const l=len; anWeg(f,q-l*.12,pk); anWeg(f,q-l*.88,pl); let cs=pk.x-pl.x, sn=pk.y-pl.y; const d=Math.hypot(cs,sn);
       if(d>.05){ cs/=d; sn/=d; } else { cs=f.cs||1; sn=f.sn||0; } const m=(l*.5-l*.12)/(l*.76), x=pk.x+(pl.x-pk.x)*m+p.ex-sn*quer, y=pk.y+(pl.y-pk.y)*m+p.ey+cs*quer;
-      if(!nr++){ f.cs=cs; f.sn=sn; } const r=dir===-1; ebene.wagen(r?k+'E':k,x,y,r?-cs:cs,r?-sn:sn,len/g,g,hl,c1,c2); q-=l+.4; }
+      kp.push(x+cs*l*.5,y+sn*l*.5,x-cs*l*.5,y-sn*l*.5); if(!nr++){ f.cs=cs; f.sn=sn; } const r=dir===-1; ebene.wagen(r?k+'E':k,x,y,r?-cs:cs,r?-sn:sn,len/g,g,hl,c1,c2); q-=l+.4; }
   }
 }
 const pillen=new Map();
@@ -153,6 +153,14 @@ function schleife(jetzt){
 }
 setInterval(()=>{ if(Z.region&&!document.hidden){ stand(); arten(); if(Z.blatt==='fahrt') aktualisiereFahrt(); } },1000);
 
+/* Welches Fahrzeug liegt unter dem Finger? Zuerst das Schild, dann der Wagenkasten selbst. */
+function fahrzeugBei(x,y){ let b=null, bd=GROB?26:18; for(const f of Z.marken){ const d=Math.hypot(f.sx-x,(f.sy-y)*.9); if(d<bd){ bd=d; b=f; } } if(b) return b;
+  const W=cv.width/DPR, H=cv.height/DPR, a={x:0,y:0}, c={x:0,y:0}, o={x:0,y:0}, g=groesse(map.getZoom()); bd=GROB?12:5;
+  for(const f of Z.marken){ const k=f.kp; if(!k||!k.length||(Z.folge&&Z.folge.f===f&&Z.folge.art==='fahrer')) continue; for(let i=0;i<k.length;i+=4){ if(!ebene.punkt(k[i],k[i+1],1.7*g,W,H,a)||!ebene.punkt(k[i+2],k[i+3],1.7*g,W,H,c)||!ebene.punkt(k[i],k[i+1],3.4*g,W,H,o)) continue;
+      const dx=c.x-a.x, dy=c.y-a.y, u=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/((dx*dx+dy*dy)||1))), halb=Math.abs(o.y-a.y)+ebeneBreite(k[i],k[i+1],g,W,H,a), d=Math.hypot(a.x+dx*u-x,a.y+dy*u-y)-halb; if(d<bd){ bd=d; b=f; } } }
+  return b; }
+function ebeneBreite(x,y,g,W,H,a){ const e={x:0,y:0}; return ebene.punkt(x+1*g,y+1*g,1.7*g,W,H,e)?Math.hypot(e.x-a.x,e.y-a.y)*.8:0; }
+
 /* ===== Mitfahren ===== */
 const nice=u=>u*u*(3-2*u), dreh=(a,b)=>((b-a+540)%360)-180;
 function folge(f,art){ if(!f.p) return; const c=map.getCenter(), [x,y]=Geo.xy(c.lng,c.lat); const ziel={hinten:[18.2,66],fahrer:[19.6,81],oben:[16.6,E.flach?0:12]}[art], lang=/REGIO|FERN|SUBURBAN/.test(f.art);
@@ -164,7 +172,7 @@ function kamera(dt,t){
   const F=Z.folge,f=F.f; if(!sichtbar(f,t)||!fahrten.has(f.id)){ loese(); hinweis('Die Fahrt ist hier zu Ende.','Nächste',()=>{ hinweis(null); zufall(); }); return; }
   const kurs=(Math.atan2(f.cs,-f.sn)*180/Math.PI+360)%360; if(F.b==null) F.b=kurs; F.b+=dreh(F.b,kurs)*(1-Math.exp(-dt*(F.art==='fahrer'?3:1.7)));
   F.u=Math.min(1,F.u+dt/(F.fern>4000?2.8:1.9)); const e=nice(F.u); let vor=F.art==='hinten'?8:0, bx=f.p.x, by=f.p.y;
-  if(F.art==='fahrer'){ const pxm=512*2**F.z*Geo.mpu, dist=1.5*map.getContainer().clientHeight/pxm; let L=0; for(const w of f.wagen||wagenVon(f,Z.region)) L+=w[1]; anWeg(f,f.p.s+L/2-1,pk); bx=pk.x+f.p.ex; by=pk.y+f.p.ey; vor=dist*Math.sin(F.p*Math.PI/180); }
+  if(F.art==='fahrer'){ const pxm=512*2**F.z*Geo.mpu, dist=1.5*map.getContainer().clientHeight/pxm; const L=laenge(f); anWeg(f,f.p.s+L/2-1,pk); bx=pk.x+f.p.ex; by=pk.y+f.p.ey; vor=dist*Math.sin(F.p*Math.PI/180); }
   const r=F.b*Math.PI/180, zx=bx+Math.sin(r)*vor, zy=by-Math.cos(r)*vor, dip=Math.min(3.2,Math.log2(1+F.fern/900))*Math.sin(Math.PI*e), bz=F.art==='oben'?F.gier:F.b+F.gier;
   const c=Geo.ll(F.x0+(zx-F.x0)*e,F.y0+(zy-F.y0)*e); const unten=SCHMAL()&&Z.blatt?Math.min(320,innerHeight*.36):0;
   map.jumpTo({center:c,zoom:F.z0+(F.z-F.z0)*e-dip,pitch:F.p0+(F.p-F.p0)*e,bearing:F.b0+dreh(F.b0,bz)*e,padding:{top:0,bottom:unten*e,left:!SCHMAL()&&Z.blatt?380*e:0,right:0}});
@@ -250,7 +258,7 @@ function zeigeAnsicht(){
 function zeigeInfo(){
   Z.wahl=null; const a=(u,n)=>h('a',{href:u,target:'_blank',rel:'noopener'},n);
   blatt('info',h('div',{},h('h2',{},'Über diese Karte'),h('p',{class:'leise'},Object.keys(REGIONEN).length+' Städte in Deutschland')),
-    h('p',{},'Jedes Fahrzeug steht dort, wo es nach Fahrplan und aktueller Verspätung gerade sein müsste. Tippe ein Schild an, um mitzufahren, oder eine Haltestelle für die Abfahrten.'),
+    h('p',{},'Jedes Fahrzeug steht dort, wo es nach Fahrplan und aktueller Verspätung gerade sein müsste. Tippe ein Fahrzeug oder sein Schild an, um mitzufahren, oder eine Haltestelle für die Abfahrten.'),
     h('h3',{},'Wie genau ist das?'),h('p',{},'Die offenen Daten für Deutschland enthalten Verspätungen, aber keine GPS-Positionen. Die Karte berechnet den Ort deshalb zwischen zwei Halten. Die Zeiten sind auf ganze Minuten gerundet, darum kann ein Fahrzeug real etwas weiter vorn oder hinten sein. Tempo, Haltezeit, Fahrzeugtyp und Länge sind geschätzt, die Modelle vereinfacht. Hausformen sind amtlich, Fassadenfarben, Fenster und Dachfarben erfunden. Tunnel werden an der Oberfläche gezeigt.'),
     h('h3',{},'Datenquellen'),h('ul',{class:'quellen'},h('li',{},'Fahrplan und Echtzeit: ',a('https://transitous.org/sources/','Transitous'),' mit Daten von DELFI e. V. und FlixBus'),h('li',{},'Karte und Gebäude: ',a('https://openfreemap.org','OpenFreeMap'),', ',a('https://www.openmaptiles.org/','OpenMapTiles'),', ',a('https://www.openstreetmap.org/copyright','© OpenStreetMap-Mitwirkende')),h('li',{},'Häuser mit Dachform: ',a('https://basemap.de/produkte-und-dienste/3d','basemap.de 3D'),', © GeoBasis-DE / ',a('https://www.bkg.bund.de','BKG'),' (2026) ',a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0'),', Farben und Fenster ergänzt'),h('li',{},'Meldungen Dresden: ',a('https://www.vvo-online.de','Verkehrsverbund Oberelbe')),h('li',{},'Autobahn: ',a('https://verkehr.autobahn.de','Autobahn GmbH des Bundes'))),
     h('p',{},'Transitous wird ehrenamtlich betrieben und ist für freie, nicht kommerzielle Projekte gedacht. Die Seite fragt deshalb höchstens einmal pro Minute ab und pausiert im Hintergrund.'),
@@ -289,9 +297,9 @@ function start(){
   const mass=()=>{ DPR=Math.min(devicePixelRatio||1,2.5); cv.width=innerWidth*DPR; cv.height=innerHeight*DPR; }; mass(); addEventListener('resize',mass);
   map.on('load',()=>{ map.addLayer(haeuser,'haus'); map.addLayer(ebene,'hst'); map.on('moveend',()=>{ if(!Z.folge) haeuser.pflege(); }); setInterval(()=>{ if(!document.hidden) haeuser.pflege(); },700); setzeRegion(k); map.on('render',marken); requestAnimationFrame(schleife); });
   map.on('error',e=>console.warn('Karte:',e&&e.error&&e.error.message));
-  map.on('click',e=>{ const {x,y}=e.point; let b=null,bd=GROB?30:20; for(const f of Z.marken){ const d=Math.hypot(f.sx-x,(f.sy-y)*.9); if(d<bd){ bd=d; b=f; } } if(b){ waehle(b,Z.folge?Z.folge.art:null); return; }
+  map.on('click',e=>{ const {x,y}=e.point, b=fahrzeugBei(x,y); if(b){ waehle(b,Z.folge?Z.folge.art:null); return; }
     if(Z.folge) return; const w=GROB?16:8, q=map.queryRenderedFeatures([[x-w,y-w],[x+w,y+w]],{layers:['t-hst','hst']}); if(q.length){ q.sort((a,b)=>b.properties.w-a.properties.w); zeigeHalt(Z.halte[q[0].properties.k]); } else if(Z.blatt&&Z.blatt!=='licht'&&Z.blatt!=='ansicht') schliesse(); });
-  if(!GROB) map.on('mousemove',e=>{ let n=false; for(const f of Z.marken) if(Math.hypot(f.sx-e.point.x,f.sy-e.point.y)<16){ n=true; break; } if(!n&&map.getZoom()>13) n=map.queryRenderedFeatures(e.point,{layers:['hst','t-hst']}).length>0; map.getCanvas().style.cursor=n?'pointer':''; });
+  if(!GROB) map.on('mousemove',e=>{ let n=!!fahrzeugBei(e.point.x,e.point.y); if(!n&&map.getZoom()>13) n=map.queryRenderedFeatures(e.point,{layers:['hst','t-hst']}).length>0; map.getCanvas().style.cursor=n?'pointer':''; });
   map.on('rotate',()=>{ $('#nord svg').style.transform=`rotate(${-map.getBearing()}deg)`; });
   kameraGriffe(map.getCanvasContainer());
   $('#region').onchange=e=>setzeRegion(e.target.value);
