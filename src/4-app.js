@@ -276,7 +276,7 @@ function zeigeLinie(l){ const P=[...fahrten.values()].filter(f=>f.linie===l&&f.p
 function start(){
   if(!window.maplibregl){ hinweis('Die Kartenbibliothek ließ sich nicht laden. Bitte Internetverbindung prüfen und neu laden.','Neu laden',()=>location.reload()); return; }
   for(const k of Object.keys(REGIONEN).sort((a,b)=>REGIONEN[a].name.localeCompare(REGIONEN[b].name,'de'))) $('#region').append(h('option',{value:k},REGIONEN[k].name));
-  const k=REGIONEN[location.hash.slice(1)]?location.hash.slice(1):REGIONEN[speicher.lies('region')]?speicher.lies('region'):'dresden', r=REGIONEN[k]; Geo.setze(r.c);
+  const k=REGIONEN[location.hash.slice(1)]?location.hash.slice(1):REGIONEN[speicher.lies('region')]?speicher.lies('region'):'dresden', r=REGIONEN[k]; Geo.setze(r.c); $('#region').value=k;
   const s=sonne(Date.now(),r.c[0],r.c[1]);
   try{ map=new maplibregl.Map({container:'karte',style:ganzerStil(farbwelt(s.alt)),center:r.c,zoom:r.z,pitch:52,maxPitch:83,minZoom:9.5,maxZoom:21,attributionControl:false,canvasContextAttributes:{antialias:!GROB||devicePixelRatio<2.5},pixelRatio:Math.min(devicePixelRatio||1,GROB?2:2),fadeDuration:150}); }
   catch(e){ console.error(e); hinweis('Dieser Browser kann die 3D-Karte nicht anzeigen (WebGL 2 fehlt oder ist abgeschaltet).'); return; }
