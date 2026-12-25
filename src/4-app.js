@@ -114,13 +114,14 @@ function aktiv(f){ return !Z.aus.has(f.art)&&(!Z.nurLinie||f.linie===Z.nurLinie|
 function stelle(t){
   const zo=map.getZoom(), g=groesse(zo), nah=koerper(zo); ebene.leeren(); Z.zahl=0; Z.live=0; const M=Z.marken; M.length=0;
   const [s,w,n,o]=Z.region.bb, a=Geo.xy(w,n), b=Geo.xy(o,s); Z.grenze=[a[0]-1500,a[1]-1500,b[0]+1500,b[1]+1500];
+  if(nah){ const c=map.getCenter(), m=Z.folge&&Z.folge.f.p?[Z.folge.f.p.x,Z.folge.f.p.y]:Geo.xy(c.lng,c.lat); Abstand.schritt(t,m[0],m[1],2200); } else Abstand.leeren();
   for(const f of fahrten.values()){
     if(!sichtbar(f,t)) continue; const p=ort(f,t); if(!inRegion(p.x,p.y)&&f!==Z.wahl) continue;
-    f.p=p; if(f.kp) f.kp.length=0; const sp=verspaetung(f,t); Z.zahl++; if(sp!=null) Z.live++; if(!aktiv(f)) continue; const c=farbe(f,t); M.push(f); f.c=c;
+    f.p=p; if(f.kp) f.kp.length=0; const sp=verspaetung(f,t); Z.zahl++; if(sp!=null) Z.live++; if(!aktiv(f)||(f.a&&f.a.weg&&f!==Z.wahl)) continue; const c=farbe(f,t); M.push(f); f.c=c;
     if(!nah) { anWeg(f,p.s+6,pk); anWeg(f,p.s-6,pl); const d=Math.hypot(pk.x-pl.x,pk.y-pl.y)||1; f.cs=(pk.x-pl.x)/d; f.sn=(pk.y-pl.y)/d; continue; }
     if(Z.folge&&Z.folge.f===f&&Z.folge.art==='fahrer'&&Z.folge.u>=1){ const L=laenge(f); anWeg(f,p.s+L/2+7,pk); anWeg(f,p.s+L/2-3,pl); const d=Math.hypot(pk.x-pl.x,pk.y-pl.y); if(d>.1){ f.cs=(pk.x-pl.x)/d; f.sn=(pk.y-pl.y)/d; } continue; }
     const L=laenge(f), wg=f.wagen, [c1,c2]=lack(f,t,c), hl=f===Z.wahl?1:0, kp=f.kp||(f.kp=[]); kp.length=0;
-    const quer=f.art==='BUS'||f.art==='COACH'?1.7:0; let q=p.s+L/2, nr=0;
+    const quer=Abstand.quer(f); let q=p.s+L/2, nr=0;
     for(const [k,len,dir] of wg){ const l=len; anWeg(f,q-l*.12,pk); anWeg(f,q-l*.88,pl); let cs=pk.x-pl.x, sn=pk.y-pl.y; const d=Math.hypot(cs,sn);
       if(d>.05){ cs/=d; sn/=d; } else { cs=f.cs||1; sn=f.sn||0; } const m=(l*.5-l*.12)/(l*.76), x=pk.x+(pl.x-pk.x)*m+p.ex-sn*quer, y=pk.y+(pl.y-pk.y)*m+p.ey+cs*quer;
       kp.push(x+cs*l*.5,y+sn*l*.5,x-cs*l*.5,y-sn*l*.5); if(!nr++){ f.cs=cs; f.sn=sn; } const r=dir===-1; ebene.wagen(r?k+'E':k,x,y,r?-cs:cs,r?-sn:sn,len/g,g,hl,c1,c2); q-=l+.4; }

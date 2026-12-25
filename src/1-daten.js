@@ -185,9 +185,9 @@ function mitte(f,s,t){
   for(const k of f.wende||[]){ const b=S[k]; if(s<b-.01||(s<b+.01&&t<(f.A[k]+f.D[k])/2)){ hi=b; break; } lo=b; }
   const T=hi-lo; if(T<=2*h) return s-lo<T/2?lo+h:hi-h;                      // sehr kurzes Stück: an einem Ende ausrichten
   const r=Math.min(4*h,T/2), e=s+h*Math.max(0,1-(s-lo)/r)-h*Math.max(0,1-(hi-s)/r); return Math.min(hi-h,Math.max(lo+h,e)); }
-function ort(f,t){ const s=mitte(f,strecke(f,t),t); anWeg(f,s,_p); const e=f.ot?Math.exp(-(t-f.ot)/2500):0; return {s,x:_p.x+f.ox*e,y:_p.y+f.oy*e,ex:f.ox*e,ey:f.oy*e}; }
+function ort(f,t){ const s=mitte(f,strecke(f,t),t)-(f.a?f.a.d:0); anWeg(f,s,_p); const e=f.ot?Math.exp(-(t-f.ot)/2500):0; return {s,x:_p.x+f.ox*e,y:_p.y+f.oy*e,ex:f.ox*e,ey:f.oy*e}; }
 function sichtbar(f,t){ return f.weg&&t>=f.A[0]&&t<=f.D[f.D.length-1]; }
-function tempo(f,t){ return Math.max(0,(strecke(f,t+500)-strecke(f,t-500))*3.6); }
+function tempo(f,t){ if(f.a&&f.a.d>.5) return Math.max(0,f.a.v*3.6); return Math.max(0,(strecke(f,t+500)-strecke(f,t-500))*3.6); }
 function teilJetzt(f,t){ strecke(f,t); return f.teile[Math.min(f.k,f.teile.length-1)]; }
 function verspaetung(f,t){ const s=teilJetzt(f,t); if(!s||!s.rt) return null; return Math.round((t<s.ab?s.ab-s.sab:s.an-s.san)/60e3); }
 function wagenVon(f,region){

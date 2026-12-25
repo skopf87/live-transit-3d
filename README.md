@@ -21,6 +21,8 @@ Die Idee stammt von [OVNL](https://ovnl.matttimmermans.com/) von Matt Timmermans
 
 Die genutzten Daten enthalten Verspätungen, aber keine GPS-Positionen. Der Ort wird zwischen zwei Halten berechnet, die Zeiten sind auf ganze Minuten gerundet. Tempo, Haltezeit, Fahrzeugtyp und Länge sind geschätzt. Tunnel werden an der Oberfläche gezeigt.
 
+Abstand: Weil die Zeiten gerundet sind, lägen Fahrzeuge oft übereinander. Im Nahbereich wartet das hintere deshalb hinter dem vorderen (`src/1c-abstand.js`) und holt danach auf. Dauert es zu lange, fährt es seitlich vorbei.
+
 Gleise: Wo Transitous kein Gleis kennt, kommt es an den Bahnhöfen aus `BAHNHOF` (`src/1b-gleise.js`) von der Abfahrtstafel DBF. Ohne Angabe steht ein Zug auf einem freien, also geratenen Gleis; die Karte nennt dann keine Gleisnummer.
 
 ## Neue Stadt eintragen
