@@ -1,0 +1,61 @@
+:root{--grund:#fff;--tinte:#1b2023;--leise:#5d676d;--linie:#dfe3e4;--flaeche:#f1f3f3;--gut:#177a42;--gelb:#946500;--rot:#c01626;--schatten:0 2px 14px rgba(20,28,34,.18);--rund:14px;--u:env(safe-area-inset-bottom,0px);--o:env(safe-area-inset-top,0px)}
+:root[data-licht=nacht]{--grund:#171c21;--tinte:#eef1f3;--leise:#a0abb3;--linie:#2f373e;--flaeche:#232a30;--gut:#5fd08c;--gelb:#f2c14a;--rot:#ff7a80;--schatten:0 2px 18px rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#10151b;color:var(--tinte);font:400 16px/1.45 Barlow,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}
+button,select,input{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:start}button:disabled{cursor:default}
+:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+svg path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[hidden]{display:none!important}.leise{color:var(--leise)}a{color:inherit;text-underline-offset:2px}
+#karte,#marken{position:fixed;inset:0;width:100%;height:100%}#marken{pointer-events:none}
+.tafel,#kopf .haupt,#blatt,#leiste,#kamera,#suche,#hinweis{background:var(--grund);box-shadow:var(--schatten);border-radius:var(--rund)}
+#kopf{position:fixed;top:calc(12px + var(--o));left:12px;width:min(368px,calc(100vw - 24px));z-index:3;pointer-events:none}#kopf>*{pointer-events:auto}
+#kopf .haupt{padding:8px 8px 10px 16px}
+.zeile{display:flex;align-items:center;gap:4px}
+.ort{position:relative;flex:1;display:flex;align-items:center}
+.ort select{appearance:none;border:0;background:transparent;font:700 30px/1.15 "Barlow Semi Condensed",sans-serif;padding:2px 30px 2px 0;max-width:100%;cursor:pointer;border-radius:6px}.ort select option{font-size:16px;color:#1b2023;background:#fff}
+.ort svg{margin-inline-start:-26px;pointer-events:none;transform:rotate(90deg)}
+.rund{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;flex:none}.rund:hover{background:var(--flaeche)}
+#stand{font-size:15px;color:var(--leise);font-variant-numeric:tabular-nums}
+#arten{display:flex;gap:6px;overflow-x:auto;padding:8px 2px 10px;scrollbar-width:none}#arten::-webkit-scrollbar{display:none}
+.chip{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:18px;background:var(--grund);box-shadow:0 1px 6px rgba(20,28,34,.22);white-space:nowrap;flex:none;font:500 15px/1 "Barlow Semi Condensed",sans-serif}
+.chip i,.legende i{width:10px;height:10px;border-radius:50%;flex:none}.chip b{font-weight:700;font-variant-numeric:tabular-nums}.chip[aria-pressed=false]{opacity:.72;color:var(--leise);text-decoration:line-through}.chip[aria-pressed=false] i{opacity:.35}
+#suche{position:fixed;top:calc(12px + var(--o));left:12px;width:min(368px,calc(100vw - 24px));z-index:6;max-height:min(70vh,560px);display:flex;flex-direction:column;overflow:hidden}
+#suchform{display:flex;align-items:center;padding:6px 6px 6px 16px;gap:8px;border-bottom:1px solid var(--linie)}#suchfeld{flex:1;border:0;background:none;height:44px;font-size:17px;outline:0}
+#suchfeld::-webkit-search-cancel-button{display:none}#treffer{overflow-y:auto;padding:6px 8px 10px}#treffer li.leise{padding:10px 8px}
+#treffer button,.abfahrten button{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:5px 8px;border-radius:10px}#treffer button:hover,.abfahrten button:not(:disabled):hover,.laufweg button:hover{background:var(--flaeche)}
+.n{flex:1;line-height:1.25;overflow-wrap:anywhere}.n small,summary small{display:block;color:var(--leise);font-size:13.5px}.m,.t{font-variant-numeric:tabular-nums;white-space:nowrap}.m{min-width:52px;text-align:end;font-weight:600}.t{color:var(--leise)}em{font-style:normal;font-weight:600}.spaet{color:var(--rot);font-weight:600}.gut{color:var(--gut)}.leicht{color:var(--gelb)}
+.schild,.hzeichen{font:700 15px/1 "Barlow Semi Condensed",sans-serif;min-width:38px;height:26px;padding:0 7px;border-radius:6px;display:inline-grid;place-items:center;flex:none;white-space:nowrap}.schild.gross{font-size:22px;height:40px;min-width:52px;border-radius:8px}
+.hzeichen{min-width:26px;border-radius:50%;background:#ffd21a;color:#0a6b34;border:2px solid #0a6b34;margin:0 6px}
+#blatt{position:fixed;z-index:4;left:12px;top:calc(158px + var(--o));width:368px;max-height:calc(100vh - 250px);display:flex;flex-direction:column;overflow:hidden}
+#blatt header{display:flex;align-items:flex-start;gap:8px;padding:12px 8px 8px 16px}#blatt .titel{flex:1;display:flex;gap:12px;align-items:center}
+#blatt h2{font:700 22px/1.15 "Barlow Semi Condensed",sans-serif;overflow-wrap:anywhere}#blatt h3{font:600 17px/1.3 "Barlow Semi Condensed",sans-serif;margin:16px 0 6px}#blatt h3:first-child{margin-top:4px}
+#blatt .inhalt{overflow-y:auto;padding:2px 16px 18px;overscroll-behavior:contain}#blatt .inhalt p+p{margin-top:8px}#blatt header p{font-size:15px}
+.werte{display:flex;gap:24px;padding:2px 0 12px}.werte div{display:grid}.werte b{font:700 24px/1.15 "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums}.werte span{font-size:14px;color:var(--leise)}#w-spaet[data-s=gut]{color:var(--gut)}#w-spaet[data-s=gelb]{color:var(--gelb)}#w-spaet[data-s=rot]{color:var(--rot)}
+.wahl{display:flex;background:var(--flaeche);border-radius:10px;padding:3px}.wahl button{flex:1;min-height:40px;border-radius:8px;text-align:center;font-weight:500;font-size:15px;padding:0 6px}.wahl button[aria-pressed=true]{background:var(--tinte);color:var(--grund)}
+.knopf{flex:none;min-height:44px;padding:0 16px;border-radius:10px;background:var(--tinte);color:var(--grund);font-weight:600;white-space:nowrap}
+.laufweg{margin-top:12px;font-size:15.5px}.laufweg li{position:relative;padding-inline-start:20px}.laufweg li::before{content:"";position:absolute;left:4px;top:0;bottom:0;width:4px;background:var(--c)}.laufweg li:first-child::before{top:50%}.laufweg li:last-child::before{bottom:50%}.laufweg li:only-child::before{display:none}
+.laufweg li:not(.leise)::after{content:"";position:absolute;left:0;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--grund);border:3px solid var(--c)}.laufweg button{display:flex;gap:8px;align-items:center;width:100%;min-height:40px;padding:4px 6px;border-radius:8px}.laufweg .vorbei{opacity:.55}.laufweg .naechst .n{font-weight:600}
+.abfahrten{margin:0 -8px}.meld li{border-bottom:1px solid var(--linie);padding:6px 0}.meld summary{cursor:pointer;padding:6px 0;font-weight:500;line-height:1.3}.meld p{white-space:pre-line;font-size:15px;color:var(--leise);padding:2px 0 8px;overflow-wrap:anywhere}.link{text-decoration:underline;min-height:36px;font-size:15px}
+.quellen li{padding:3px 0}.legende{display:flex;flex-wrap:wrap;gap:6px 14px;padding-top:10px;font-size:15px}.legende li{display:flex;align-items:center;gap:6px}
+.grosszahl{font:700 40px/1 "Barlow Semi Condensed",sans-serif;font-variant-numeric:tabular-nums}input[type=range]{width:100%;height:44px;accent-color:var(--tinte)}
+#leiste{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(14px + var(--u));display:flex;padding:5px;gap:2px}
+#leiste button{display:grid;justify-items:center;align-content:center;gap:2px;min-width:86px;height:54px;border-radius:10px;font:500 14px/1.1 "Barlow Semi Condensed",sans-serif;position:relative}#leiste button:hover{background:var(--flaeche)}#leiste button[aria-pressed=true]{background:var(--tinte);color:var(--grund)}
+.zahl{position:absolute;top:3px;left:calc(50% + 8px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#d11f2d;color:#fff;font:700 12px/18px "Barlow Semi Condensed",sans-serif;text-align:center}
+#kamera{position:fixed;z-index:3;right:12px;bottom:calc(44px + var(--u));display:grid}#nord svg{transition:transform .1s linear}#nord path{fill:currentColor;stroke:none}
+#hinweis{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--u));width:max-content;max-width:min(520px,calc(100vw - 24px));padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;font-size:15.5px;line-height:1.35}
+.maplibregl-ctrl-attrib{font:400 12px/1.4 Barlow,sans-serif!important}:root[data-licht=nacht] .maplibregl-ctrl-attrib{background-color:rgba(23,28,33,.75)}:root[data-licht=nacht] .maplibregl-ctrl-attrib a{color:#c7d2dd}
+.blank #kopf,.blank #leiste,.blank #kamera,.blank #blatt{display:none}
+@media(min-width:760px){#arten{overflow:visible;width:max-content}}
+@media(max-width:759px){
+ #blatt{left:0;right:0;top:auto;bottom:0;width:auto;max-height:min(46vh,430px);border-radius:18px 18px 0 0;padding-bottom:var(--u)}
+ body[data-blatt] #leiste{display:none}body[data-blatt=meldungen] #blatt,body[data-blatt=info] #blatt{max-height:72vh}
+ #leiste{left:12px;right:12px;transform:none}#leiste button{min-width:0;flex:1}
+ #kamera{bottom:calc(96px + var(--u))}body[data-blatt] #kamera{display:none}#plus,#minus{display:none}
+ .maplibregl-ctrl-top-right{top:calc(140px + var(--o));right:2px}
+ body[data-blatt=fahrt] #blatt{max-height:36vh}body[data-blatt=fahrt] #arten{display:none}body[data-blatt=fahrt] .maplibregl-ctrl-top-right{top:calc(92px + var(--o))}
+ #arten{margin-inline-end:-12px;padding-inline-end:12px}
+ #kopf .haupt{padding:6px 6px 8px 14px}.ort select{font-size:27px}
+}
+@media(max-height:480px){#blatt{max-height:calc(100vh - 24px);top:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -1,0 +1,9 @@
+{
+  "name": "nahverkehr-live-3d",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Live-3D-Karte des Nahverkehrs in Sachsen",
+  "license": "MIT",
+  "scripts": { "build": "node build.js" },
+  "devDependencies": { "@fontsource/barlow": "^5.0.0", "@fontsource/barlow-semi-condensed": "^5.0.0" }
+}
