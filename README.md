@@ -13,6 +13,7 @@ Die Idee stammt von [OVNL](https://ovnl.matttimmermans.com/) von Matt Timmermans
 - Schilder nach Linie, Verkehrsmittel oder Verspätung färben
 - Meldungen des Verkehrsverbunds Oberelbe (nur Dresden) und der Autobahn GmbH
 - Amtliche 3D-Häuser mit Dachformen, Fenstern und Schatten im Nahbereich
+- Dächer über Gleisen öffnen sich beim Heranzoomen, damit Züge im Bahnhof sichtbar sind
 - Licht nach echtem Sonnenstand oder per Regler
 
 ## Wie genau ist das?
