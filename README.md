@@ -12,6 +12,7 @@ Die Idee stammt von [OVNL](https://ovnl.matttimmermans.com/) von Matt Timmermans
 - Abfahrten mit Verspätung, Suche nach Haltestelle und Linie
 - Schilder nach Linie, Verkehrsmittel oder Verspätung färben
 - Meldungen des Verkehrsverbunds Oberelbe (nur Dresden) und der Autobahn GmbH
+- Amtliche 3D-Häuser mit Dachformen, Fenstern und Schatten im Nahbereich
 - Licht nach echtem Sonnenstand oder per Regler
 
 ## Wie genau ist das?
@@ -43,6 +44,7 @@ Das setzt `src/` zu `index.html` zusammen. Die Seite braucht keinen Server.
 | --- | --- |
 | Fahrplan und Echtzeit | [Transitous](https://transitous.org/sources/), Daten von DELFI e. V. und FlixBus |
 | Karte und Gebäude | [OpenFreeMap](https://openfreemap.org), [OpenMapTiles](https://www.openmaptiles.org/), [© OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright) |
+| Häuser mit Dachform | [basemap.de 3D](https://basemap.de/produkte-und-dienste/3d), © GeoBasis-DE / [BKG](https://www.bkg.bund.de) (2026) [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), Farben und Fenster ergänzt |
 | Meldungen Dresden | [Verkehrsverbund Oberelbe](https://www.vvo-online.de) |
 | Autobahn | [Autobahn GmbH des Bundes](https://verkehr.autobahn.de) |
 

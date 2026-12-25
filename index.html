@@ -68,7 +68,7 @@ svg path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;strok
 #hinweis{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--u));width:max-content;max-width:min(520px,calc(100vw - 24px));padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;font-size:15.5px;line-height:1.35}
 .maplibregl-ctrl-attrib{font:400 12px/1.4 Barlow,sans-serif!important}:root[data-licht=nacht] .maplibregl-ctrl-attrib{background-color:rgba(23,28,33,.75)}:root[data-licht=nacht] .maplibregl-ctrl-attrib a{color:#c7d2dd}
 .blank #kopf,.blank #leiste,.blank #kamera,.blank #blatt{display:none}
-@media(min-width:760px){#arten{overflow:visible;width:max-content}}
+@media(min-width:760px){.maplibregl-ctrl-bottom-right{max-width:max(230px,calc(50vw - 190px))}#arten{overflow:visible;width:max-content}}
 @media(max-width:759px){
  #blatt{left:0;right:0;top:auto;bottom:0;width:auto;max-height:min(46vh,430px);border-radius:18px 18px 0 0;padding-bottom:var(--u)}
  body[data-blatt] #leiste{display:none}body[data-blatt=meldungen] #blatt,body[data-blatt=info] #blatt{max-height:72vh}
@@ -519,6 +519,117 @@ class Fahrzeugebene{
     o.x=((M[0]*x+M[4]*y+M[8]*h+M[12])/w*.5+.5)*W; o.y=(.5-(M[1]*x+M[5]*y+M[9]*h+M[13])/w*.5)*H; o.w=w; return o; }
 }
 
+/* ===== Echte Häuser mit Dächern =====
+   Amtliche LoD2-Gebäude von basemap.de (BKG) als Kacheln von 1000 Mercator-Metern (~630 m).
+   Die Geometrie geht unverändert auf die Grafikkarte; Fassaden, Fenster, Dachfarben, Licht und
+   Schatten rechnet der Shader. Außerhalb des geladenen Fensters bleiben die einfachen Klötze. */
+const BKG='https://sgx.geodatenzentrum.de/gdz_basemapde_3d_gebaeude/', ERDE=6378137, HOEHE0=573.385;
+const VSH=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec2 b;
+uniform mat4 M; uniform vec2 T; uniform vec3 O; uniform float k; uniform mat4 L;
+out vec3 P; out vec3 W; out vec3 N; flat out vec2 B; out vec3 Q;
+void main(){ P=vec3((p.x-T.x)*k,(p.z-T.y)*k,(p.y+${HOEHE0})*k); W=P+O; N=vec3(n.x,n.z,n.y); B=b; Q=(L*vec4(W+N*.35,1.)).xyz*.5+.5; gl_Position=M*vec4(W,1.); }`;
+const SCHATTEN=`uniform highp sampler2DShadow D; uniform vec4 sch;
+float licht(vec3 q){ if(sch.x<.01) return 1.; vec2 r=abs(q.xy-.5); if(max(r.x,r.y)>.495||q.z>1.) return 1.; float s=0.; for(int i=0;i<9;i++) s+=texture(D,vec3(q.xy+vec2(float(i%3)-1.,float(i/3)-1.)*sch.y,q.z-sch.z)); float rand=smoothstep(.495,.42,max(r.x,r.y)); return mix(1.,s/9.,rand); }`;
+const FSH=`#version 300 es
+precision highp float; precision highp int;
+in vec3 P; in vec3 W; in vec3 N; flat in vec2 B; in vec3 Q; uniform vec3 S; uniform vec3 sc; uniform vec3 am; uniform vec3 hz; uniform float nacht; uniform float an; uniform int art; uniform vec2 auge; ${SCHATTEN} out vec4 o;
+float z1(vec2 a){ vec3 q=fract(vec3(a.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+vec3 putz(float h){ float i=floor(h*8.); return i<1.?vec3(.93,.90,.82):i<2.?vec3(.89,.85,.77):i<3.?vec3(.95,.93,.89):i<4.?vec3(.90,.81,.66):i<5.?vec3(.84,.80,.74):i<6.?vec3(.91,.84,.78):i<7.?vec3(.80,.69,.60):vec3(.86,.87,.86); }
+vec3 ziegel(float h){ float i=floor(h*6.); return i<2.?vec3(.66,.36,.27):i<3.?vec3(.57,.31,.25):i<4.?vec3(.48,.33,.28):i<5.?vec3(.39,.38,.39):vec3(.70,.43,.32); }
+float kasten(float f,float a,float b,float w){ return smoothstep(a-w,a+w,f)*(1.-smoothstep(b-w,b+w,f)); }
+void main(){ vec3 n=normalize(N); float h2=fract(B.y*57.31), H=B.x; vec3 c, glut=vec3(0.); float glas=0.;
+ if(art==0){ bool flach=n.z>.955; c=flach?mix(vec3(.74,.73,.70),vec3(.84,.81,.75),h2):ziegel(h2); c*=flach?.98+.04*z1(floor(P.xy/3.)):.94+.12*z1(floor(P.xy/2.4));
+   if(!flach){ float s=P.z*2.6/max(.25,sqrt(1.-n.z*n.z)), w=fwidth(s); c*=1.-.16*(1.-smoothstep(.15,.6,w))*smoothstep(.55,.95,fract(s)); } }
+ else if(art==1){ c=putz(B.y); vec2 t=normalize(vec2(-n.y,n.x)+1e-5); float u=dot(P.xy,t), G=max(1.,floor(H/3.35)), fh=H/G; bool haus=H>4.6; vec2 q=vec2(u/(2.5+h2*.9),P.z/fh), w=fwidth(q)*.7, id=floor(q), f=fract(q);
+   c*=mix(.86,1.,smoothstep(0.,3.5,P.z)); if(haus&&H>8.) c=mix(c,c*vec3(.80,.79,.78),1.-smoothstep(fh*.97,fh*1.0,P.z));
+   if(haus){ bool laden=id.y<.5&&H>10.5&&B.y<.45; float nahe=1.-smoothstep(.35,.95,max(w.x,w.y)); float f1=laden?kasten(f.x,.07,.93,w.x)*kasten(f.y,.12,.80,w.y):kasten(f.x,.29,.71,w.x)*kasten(f.y,.27,.77,w.y); float rahm=laden?0.:kasten(f.x,.24,.76,w.x)*kasten(f.y,.22,.82,w.y)-f1;
+     float mittel=laden?.58:.21; glas=mix(mittel,f1,nahe); c=mix(c,min(c*1.13,vec3(.97)),clamp(rahm,0.,1.)*nahe*.8);
+     float r=z1(id+floor(B.y*4096.)); float hellF=step(r,laden?an*1.5+.12:an); vec3 ton=mix(vec3(1.,.74,.42),vec3(1.,.90,.72),fract(r*37.)); glut=ton*mix(mittel*an*.85,f1*hellF*(.55+.45*fract(r*91.)),nahe)*nacht;
+     vec3 gl=mix(vec3(.16,.20,.24),vec3(.42,.52,.60),.35+.4*z1(id*1.7+B.y))*(1.-.75*nacht); c=mix(c,gl,glas*.9); } }
+ else c=vec3(.66,.65,.63);
+ float d=max(dot(n,S),0.), l=d>0.?mix(1.-sch.w*.9,1.,licht(Q)):1.; vec3 e=am*(.80+.20*n.z)+sc*d*l; c=c*e+glut; float dist=length(W.xy-auge); c=mix(c,hz,(1.-exp(-dist*dist*7e-8))*.55); o=vec4(c,1.); }`;
+const VSB=`#version 300 es
+precision highp float; layout(location=0) in vec2 e; uniform mat4 M; uniform vec4 r; uniform mat4 L; out vec3 Q; void main(){ vec3 W=vec3(r.xy+e*r.z,0.); Q=(L*vec4(W,1.)).xyz*.5+.5; gl_Position=M*vec4(W,1.); }`;
+const FSB=`#version 300 es
+precision highp float; in vec3 Q; ${SCHATTEN} out vec4 o; void main(){ o=vec4(0.,0.,0.,(1.-licht(Q))*sch.w*.44); }`;
+const FSD=`#version 300 es
+precision highp float; void main(){}`;
+
+class Haeuserebene{
+  constructor(){ this.id='haeuser'; this.type='custom'; this.renderingMode='3d'; this.k=new Map(); this.aktiv=null; this.ix={}; this.lauf=0; this.offen=0; this.sk=''; this.gross=GROB?1:2; this.fehl=0; this.takt=0; }
+  onAdd(map,gl){ this.map=map; this.gl=gl;
+    const prog=(v,f)=>{ const p=gl.createProgram(); for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){ const h=gl.createShader(t); gl.shaderSource(h,s); gl.compileShader(h); if(!gl.getShaderParameter(h,gl.COMPILE_STATUS)) console.error('Häuser:',gl.getShaderInfoLog(h)); gl.attachShader(p,h); } gl.linkProgram(p);
+      const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS)||0; for(let i=0;i<n;i++){ const a=gl.getActiveUniform(p,i).name; u[a]=gl.getUniformLocation(p,a); } return {p,u}; };
+    this.h=prog(VSH,FSH); this.b=prog(VSB,FSB); this.d=prog(VSH,FSD);
+    this.eck=gl.createBuffer(); this.ev=gl.createVertexArray(); gl.bindVertexArray(this.ev); gl.bindBuffer(gl.ARRAY_BUFFER,this.eck); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0); gl.bindVertexArray(null);
+    this.st=GROB?16:Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)); this.tex=gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,this.tex); gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,this.st,this.st);
+    for(const [a,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D,a,v);
+    const alt=gl.getParameter(gl.FRAMEBUFFER_BINDING); this.fb=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,this.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,this.tex,0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER,alt); gl.bindTexture(gl.TEXTURE_2D,null); }
+
+  /* --- Laden --- */
+  leeren(){ this.lauf++; for(const t of this.k.values()) this.weg(t); this.k.clear(); this.setze(null); this.sk=''; }
+  weg(t){ if(!t.teile) return; const gl=this.gl; for(const p of t.teile){ gl.deleteVertexArray(p.va); gl.deleteBuffer(p.ib); } gl.deleteBuffer(t.vb); gl.deleteBuffer(t.hb); t.teile=null; }
+  async wurzel(){ if(!this.w) this.w=holeJson(BKG+'lod2_3857_null.json').catch(e=>{ this.w=null; throw e; }); const j=await this.w; return j.root; }
+  async kennung(tx,ty){                   // Kachelnummer aus dem Verzeichnis; null = dort steht nichts
+    const r=await this.wurzel(); for(const c of r.children){ const b=c.box; if(Math.abs(tx+r.box[0]-b[0])>b[2]/2+1||Math.abs(ty+r.box[1]-b[1])>b[3]/2+1) continue;
+      const u=b[5]; if(!this.ix[u]) this.ix[u]=holeJson(BKG+u,30000).then(j=>new Map(j.root.children.map(x=>[x.b[0]+'/'+x.b[1],x.b[2]]))).catch(e=>{ delete this.ix[u]; throw e; });
+      const q=await this.ix[u]; for(const i of [0,1]) for(const l of [0,1]){ const id=q.get((tx+i)+'/'+(ty+l)); if(id) return id; } } return null; }   // negative Werte sind im Dienst zur Null hin gerundet
+  async pflege(){                         // wird regelmäßig gerufen: welche Kacheln braucht der Ausschnitt?
+    if(!this.gl||!Z.region) return; const zo=this.map.getZoom(), an=E.haus!==false&&!E.flach&&zo>=(GROB?15.3:14.9)-(this.aktiv?.2:0);
+    if(!an){ if(this.aktiv) this.setze(null); return; }
+    if(Date.now()<this.fehl) return; let r; try{ r=await this.wurzel(); }catch(e){ this.fehl=Date.now()+60e3; return; } const lauf=this.lauf, c=this.map.getCenter(), a=this.map.getBearing()*Math.PI/180, v=Math.min(300,this.map.getPitch()*4), co=Math.cos(c.lat*Math.PI/180);
+    this.X0=r.box[0]; this.Y0=r.box[1]; const X=c.lng*Math.PI/180*ERDE-this.X0+Math.sin(a)*v/co, Y=Math.log(Math.tan(Math.PI/4+c.lat*Math.PI/360))*ERDE-this.Y0+Math.cos(a)*v/co;
+    const gx=Math.round((X-259)/1000), gy=Math.round((Y-859)/1000); this.m=[gx,gy];
+    const L=[]; for(let i=-this.gross;i<=this.gross;i++) for(let j=-this.gross;j<=this.gross;j++) L.push([gx+i,gy+j,Math.hypot((gx+i)*1000+259-X,(gy+j)*1000+859-Y)]); L.sort((p,q)=>p[2]-q[2]);
+    this.waehle(); for(const [x,y] of L){ if(this.offen>=(GROB?2:4)) break; const k=x+'/'+y, t=this.k.get(k); if(t){ t.zuletzt=Date.now(); continue; } this.lade(x,y,k,lauf); }
+    const max=GROB?14:40; if(this.k.size>max){ const noetig=new Set(L.map(l=>l[0]+'/'+l[1])); if(this.aktiv) for(const t of this.aktiv.t) noetig.add(t.key); for(const [k,t] of [...this.k].filter(([k,t])=>t.fertig&&!noetig.has(k)).sort((p,q)=>p[1].zuletzt-q[1].zuletzt).slice(0,this.k.size-max)){ this.weg(t); this.k.delete(k); } } }
+  async lade(x,y,k,lauf){ const t={key:k,x,y,zuletzt:Date.now()}; this.k.set(k,t); this.offen++;
+    try{ const id=await this.kennung(x*1000+259,y*1000+859); if(id&&lauf===this.lauf){ const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),45e3); try{ const q=await fetch(BKG+'lod2_3857_null_data/tiles/'+id+'.b3dm',{signal:ac.signal}); if(!q.ok) throw new Error('HTTP '+q.status); const b=await q.arrayBuffer(); if(lauf===this.lauf) this.packe(t,b); }finally{ clearTimeout(tm); } }
+      if(lauf===this.lauf){ t.fertig=true; this.waehle(); } }
+    catch(e){ console.warn('Häuser:',e); if(this.k.get(k)===t) this.k.delete(k); this.fehl=Date.now()+15e3; }
+    this.offen--; if(lauf===this.lauf&&!document.hidden) this.pflege(); }
+  packe(t,buf){ const gl=this.gl, dv=new DataView(buf), [fj,fb,bj,bb]=[12,16,20,24].map(i=>dv.getUint32(i,true)), td=new TextDecoder(), txt=(o,l)=>td.decode(new Uint8Array(buf,o,l));
+    let ids=null; try{ ids=JSON.parse(txt(28+fj+fb,bj)).gml_id; }catch(e){} const g0=28+fj+fb+bj+bb, jl=dv.getUint32(g0+12,true), g=JSON.parse(txt(g0+20,jl)), bin=g0+20+jl+8;
+    const nr=[], num=new Map(); (ids||[]).forEach((s,i)=>{ if(!num.has(s)) num.set(s,num.size); nr[i]=num.get(s); });
+    const prims=g.meshes.flatMap(m=>m.primitives); if(!prims.length) return; const A=g.accessors, bv=g.bufferViews[A[prims[0].attributes.POSITION].bufferView], S=(bv.byteStride||28)/4, vo=bin+(bv.byteOffset||0), roh=new Float32Array(buf.slice(vo,vo+(bv.byteLength&~3)));
+    const farbe=p=>{ const c=(((g.materials||[])[p.material]||{}).pbrMetallicRoughness||{}).baseColorFactor||[1,1,1]; return c[0]>.9&&c[1]<.6?0:c[0]>.9?1:2; };
+    const st=p=>[A[p.attributes.POSITION],(A[p.attributes.POSITION].byteOffset||0)/4,farbe(p)], k=Math.cos(Math.atan(Math.sinh((t.y*1000+859+this.Y0)/ERDE))), hoch=[];
+    for(const p of prims){ const [a,o,f]=st(p); if(f===0) continue; for(let i=0,q=o;i<a.count;i++,q+=S){ const b=nr[roh[q+6]|0]??(roh[q+6]|0), z=(roh[q+1]+HOEHE0)*k; if(!(hoch[b]>z)) hoch[b]=z; } }
+    const hb=new Float32Array(roh.length/S*2); for(const p of prims){ const [a,o]=st(p); for(let i=0,q=o,w=o/S*2;i<a.count;i++,q+=S,w+=2){ const b=nr[roh[q+6]|0]??(roh[q+6]|0); hb[w]=hoch[b]||6; hb[w+1]=((b*7919+t.x*31+t.y*17)*.6180339887%1+1)%1; } }
+    gl.bindVertexArray(null); t.vb=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,t.vb); gl.bufferData(gl.ARRAY_BUFFER,roh,gl.STATIC_DRAW); t.hb=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,t.hb); gl.bufferData(gl.ARRAY_BUFFER,hb,gl.STATIC_DRAW);
+    t.teile=prims.map(p=>{ const [,o,f]=st(p), i=A[p.indices], iv=g.bufferViews[i.bufferView], gr=i.componentType===5125?4:2, io=bin+(iv.byteOffset||0)+(i.byteOffset||0), va=gl.createVertexArray(), ib=gl.createBuffer(); gl.bindVertexArray(va);
+      gl.bindBuffer(gl.ARRAY_BUFFER,t.vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,S*4,o*4); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,3,gl.FLOAT,false,S*4,o*4+12); gl.bindBuffer(gl.ARRAY_BUFFER,t.hb); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,2,gl.FLOAT,false,8,o/S*8);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint8Array(buf,io,i.count*gr),gl.STATIC_DRAW); gl.bindVertexArray(null); return {va,ib,f,n:i.count,t:i.componentType}; });
+    gl.bindBuffer(gl.ARRAY_BUFFER,null); t.ecken=roh.length/S; }
+
+  /* --- Fenster aktivieren: erst wenn ein Quadrat vollständig ist, Klötze darin ausblenden --- */
+  waehle(){ if(!this.m) return; const [gx,gy]=this.m, voll=r=>{ const o=[]; for(let i=-r;i<=r;i++) for(let j=-r;j<=r;j++){ const t=this.k.get((gx+i)+'/'+(gy+j)); if(!t||!t.fertig) return null; o.push(t); } return o; };
+    for(let r=this.gross;r>=0;r--){ const o=voll(r); if(!o) continue; const a=this.aktiv; if(a&&a.r>r&&Math.max(Math.abs(a.x-gx),Math.abs(a.y-gy))<a.r+(r?0:1)) return; if(a&&a.r===r&&a.x===gx&&a.y===gy) return; this.setze({r,x:gx,y:gy,t:o}); return; }
+    const a=this.aktiv; if(a&&Math.max(Math.abs(a.x-gx),Math.abs(a.y-gy))>a.r+1) this.setze(null); }
+  setze(a){ if(!a&&!this.aktiv) return; this.aktiv=a; this.sk=''; const basis=['!=',['get','hide_3d'],true]; if(!this.map.getLayer('haus')) return;
+    if(!a){ this.map.setFilter('haus',basis); return; } const u=9, x0=(a.x-a.r)*1000+259-500+u+this.X0, x1=(a.x+a.r)*1000+259+500-u+this.X0, y0=(a.y-a.r)*1000+859-500+u+this.Y0, y1=(a.y+a.r)*1000+859+500-u+this.Y0, g=(x,y)=>[x/ERDE*180/Math.PI,Math.atan(Math.sinh(y/ERDE))*180/Math.PI];
+    this.map.setFilter('haus',['all',basis,['>',['distance',{type:'Polygon',coordinates:[[g(x0,y0),g(x1,y0),g(x1,y1),g(x0,y1),g(x0,y0)]]}],0]]); this.map.triggerRepaint(); }
+
+  /* --- Zeichnen --- */
+  lage(t){ const r=Z.region.c, k=1/(Geo.mpu*2*Math.PI*ERDE), X=t.x*1000+259, Y=t.y*1000+859, RX=r[0]*Math.PI/180*ERDE-this.X0, RY=Math.log(Math.tan(Math.PI/4+r[1]*Math.PI/360))*ERDE-this.Y0; return {k,T:[X,-Y],O:[(X-RX)*k,(RY-Y)*k,0]}; }
+  sonnenmatrix(){ const s=Z.sonne, r=Math.PI/180, a=Math.max(s.alt,7)*r, S=[Math.sin(s.az*r)*Math.cos(a),-Math.cos(s.az*r)*Math.cos(a),Math.sin(a)], q=Math.hypot(S[0],S[1])||1, R=[-S[1]/q,S[0]/q,0], U=[S[1]*R[2]-S[2]*R[1],S[2]*R[0]-S[0]*R[2],S[0]*R[1]-S[1]*R[0]];
+    const c=this.map.getCenter(), b=this.map.getBearing()*r, v=this.map.getPitch()*6, m=Geo.xy(c.lng,c.lat); m[0]+=Math.sin(b)*v; m[1]-=Math.cos(b)*v; const C=[Math.round(m[0]/220)*220,Math.round(m[1]/220)*220,0], w=950, t=1700, d=x=>-(x[0]*C[0]+x[1]*C[1]);
+    return {S,C,w,key:C.join()+'|'+s.alt.toFixed(1)+'|'+s.az.toFixed(1)+'|'+(this.aktiv?this.aktiv.x+','+this.aktiv.y+','+this.aktiv.r:'')+Z.rk,L:new Float32Array([R[0]/w,U[0]/w,-S[0]/t,0,R[1]/w,U[1]/w,-S[1]/t,0,R[2]/w,U[2]/w,-S[2]/t,0,d(R)/w,d(U)/w,-d(S)/t,1])}; }
+  prerender(gl){ if(!this.aktiv||GROB||!Z.sonne) return; const m=this.sonnenmatrix(); this.sm=m; if(m.key===this.sk) return; this.sk=m.key;
+    const alt=gl.getParameter(gl.FRAMEBUFFER_BINDING), vp=gl.getParameter(gl.VIEWPORT); gl.bindFramebuffer(gl.FRAMEBUFFER,this.fb); gl.viewport(0,0,this.st,this.st); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.depthRange(0,1); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5,2);
+    gl.useProgram(this.d.p); gl.uniformMatrix4fv(this.d.u.M,false,m.L); this.teile(gl,this.d.u,null); gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER,alt); gl.viewport(...vp); }
+  teile(gl,u,M){ for(const t of this.aktiv.t){ if(!t.teile) continue; const l=this.lage(t); if(M&&!this.sieht(M,l)) continue; gl.uniform2f(u.T,...l.T); gl.uniform3f(u.O,...l.O); gl.uniform1f(u.k,l.k); for(const p of t.teile){ if(u.art) gl.uniform1i(u.art,p.f); gl.bindVertexArray(p.va); gl.drawElements(gl.TRIANGLES,p.n,p.t,0); } } }
+  sieht(M,l){ const h=380, s=[0,0,0,0]; for(const x of [-h,h]) for(const y of [-h,h]) for(const z of [0,170]){ const X=l.O[0]+x,Y=l.O[1]+y,w=M[3]*X+M[7]*Y+M[11]*z+M[15],a=M[0]*X+M[4]*Y+M[8]*z+M[12],b=M[1]*X+M[5]*Y+M[9]*z+M[13]; s[0]+=a<-w;s[1]+=a>w;s[2]+=b<-w;s[3]+=b>w; } return !s.some(v=>v===8); }
+  render(gl,args){ if(!this.aktiv||!Z.sonne||!Z.welt) return; const m=args.defaultProjectionData.mainMatrix, k=Geo.mpu, M=new Float64Array(16); for(let i=0;i<4;i++){ M[i]=m[i]*k; M[4+i]=m[4+i]*k; M[8+i]=m[8+i]*k; M[12+i]=m[i]*Geo.ox+m[4+i]*Geo.oy+m[12+i]; }
+    const F=new Float32Array(M), s=this.sm||this.sonnenmatrix(), L=ebene.licht, tag=1-L.nacht, kraft=GROB?0:Math.min(1,Math.max(0,(Z.sonne.alt+1)/5)), sch=[kraft,1/this.st,.0011,kraft*.85], std=new Date(lichtZeit()).getHours(), an=std>=23||std<5?.10:std<7?.22:.36, c=this.map.getCenter();
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,this.tex); gl.disable(gl.CULL_FACE); gl.disable(gl.STENCIL_TEST);
+    if(kraft>.01){ gl.useProgram(this.b.p); gl.uniformMatrix4fv(this.b.u.M,false,F); gl.uniformMatrix4fv(this.b.u.L,false,s.L); gl.uniform4f(this.b.u.r,s.C[0],s.C[1],1300,0); gl.uniform4f(this.b.u.sch,...sch); gl.uniform1i(this.b.u.D,0); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(this.ev); gl.drawArrays(gl.TRIANGLES,0,6); }
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); const u=this.h.u; gl.useProgram(this.h.p); gl.uniformMatrix4fv(u.M,false,F); gl.uniformMatrix4fv(u.L,false,s.L); { const q=Math.PI/180, h=Math.max(Z.sonne.alt,30)*q, z=Z.sonne.az*q; gl.uniform3f(u.S,Math.sin(z)*Math.cos(h),-Math.cos(z)*Math.cos(h),Math.sin(h)); } /* zum Schattieren etwas höher, sonst versinken die Dächer im Winter */ gl.uniform3f(u.sc,L.sc[0]*1.05,L.sc[1]*1.05,L.sc[2]*1.05); gl.uniform3f(u.am,L.am[0]*(1.0*tag+.56*L.nacht),L.am[1]*(1.0*tag+.62*L.nacht),L.am[2]*(1.02*tag+.68*L.nacht)); gl.uniform3fv(u.hz,rgb(Z.welt.dunst)); gl.uniform1f(u.nacht,L.nacht); gl.uniform1f(u.an,an); gl.uniform4f(u.sch,...sch); gl.uniform1i(u.D,0); gl.uniform2f(u.auge,...Geo.xy(c.lng,c.lat));
+    this.teile(gl,u,M); gl.bindVertexArray(null); gl.bindTexture(gl.TEXTURE_2D,null); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); }
+}
+
 /* ===== Kleine Helfer ===== */
 const $=s=>document.querySelector(s);
 function h(tag,props,...kinder){ const e=document.createElement(tag); for(const k in props||{}){ const v=props[k]; if(v==null||v===false) continue; if(k.startsWith('on')) e.addEventListener(k.slice(2),v); else if(k==='style') e.style.cssText=v; else if(k==='class') e.className=v; else e.setAttribute(k,v===true?'':v); }
@@ -536,9 +647,9 @@ const aufFarbe=c=>hell(c)>150?'#14181c':'#ffffff';
 const GROB=matchMedia('(pointer:coarse)').matches, SCHMAL=()=>innerWidth<760;
 
 /* ===== Zustand ===== */
-const E=Object.assign({faerbung:'linie',typisch:true,flach:false},speicher.lies('ansicht')||{});
+const E=Object.assign({faerbung:'linie',typisch:true,flach:false,haus:!(navigator.connection&&navigator.connection.saveData)},speicher.lies('ansicht')||{});
 const Z={region:null,rk:null,aus:new Set(),nurLinie:null,licht:null,wahl:null,folge:null,blatt:null,halte:[],meldungen:[],stau:[],letzter:0,fehler:0,marken:[],takt:0,welt:null,pause:false,maus:0};
-let map, ebene, cv, cx, DPR=1;
+let map, ebene, haeuser, cv, cx, DPR=1;
 
 /* ===== Farben der Fahrzeuge ===== */
 const SPAET=[[-99,'#2f7de1','zu früh'],[0,'#1f9d55','pünktlich'],[3,'#e0a100','ab 3 min'],[6,'#e8681a','ab 6 min'],[11,'#d11f2d','ab 11 min']];
@@ -556,7 +667,7 @@ const zeitJetzt=()=>Date.now();
 function lichtZeit(){ if(Z.licht==null) return Date.now(); const d=new Date(); d.setHours(0,0,0,0); return +d+Z.licht*36e5; }
 function setzeRegion(k,sofort){
   if(!REGIONEN[k]) k='dresden'; Z.rk=k; Z.region=REGIONEN[k]; Geo.setze(Z.region.c); fahrten.clear(); Z.nurLinie=null; Z.halte=[]; Z.meldungen=[]; Z.stau=[]; Z.lauf=(Z.lauf||0)+1;
-  loese(); schliesse(); $('#region').value=k; document.title='Nahverkehr live in 3D: '+Z.region.name; try{ history.replaceState(null,'','#'+k); }catch(e){}
+  haeuser.leeren(); loese(); schliesse(); $('#region').value=k; document.title='Nahverkehr live in 3D: '+Z.region.name; try{ history.replaceState(null,'','#'+k); }catch(e){}
   speicher.setze('region',k);
   const [s,w,n,o]=Z.region.bb, r=.12; map.setMaxBounds([[w-r*1.6,s-r],[o+r*1.6,n+r]]);
   map.jumpTo({center:Z.region.c,zoom:Z.region.z-(SCHMAL()?.7:0),pitch:E.flach?0:52,bearing:E.flach?0:-18});
@@ -766,14 +877,14 @@ function zeigeAnsicht(){
   Z.wahl=null; const merk=()=>{ speicher.setze('ansicht',E); zeigeAnsicht(); }, w=(k,v,n)=>h('button',{'aria-pressed':String(E[k]===v),onclick:()=>{ E[k]=v; if(k==='flach'){ map.easeTo({pitch:v?0:55,bearing:v?0:-18,duration:900}); } merk(); }},n);
   const leg=E.faerbung==='spaet'?[...SPAET.map(s=>[s[1],s[2]]),['#8a939c','ohne Echtzeit']]:E.faerbung==='art'?Object.values(ARTEN).map(a=>[a.farbe,a.name]):null;
   blatt('ansicht',h('div',{},h('h2',{},'Ansicht')),h('h3',{},'Schilder färben nach'),h('div',{class:'wahl'},w('faerbung','linie','Linie'),w('faerbung','art','Art'),w('faerbung','spaet','Verspätung')),leg?h('ul',{class:'legende'},leg.map(([c,n])=>h('li',{},h('i',{style:'background:'+c}),n))):null,
-    h('h3',{},'Fahrzeuge'),h('div',{class:'wahl'},w('typisch',true,'Typische Farben'),w('typisch',false,'Wie die Schilder')),h('h3',{},'Karte'),h('div',{class:'wahl'},w('flach',false,'3D'),w('flach',true,'Draufsicht')));
+    h('h3',{},'Fahrzeuge'),h('div',{class:'wahl'},w('typisch',true,'Typische Farben'),w('typisch',false,'Wie die Schilder')),h('h3',{},'Karte'),h('div',{class:'wahl'},w('flach',false,'3D'),w('flach',true,'Draufsicht')), h('h3',{},'Häuser'),h('div',{class:'wahl'},w('haus',true,'Mit Dächern'),w('haus',false,'Einfach')),h('p',{class:'leise',style:'margin-top:6px'},'Echte Dächer und Fassaden erscheinen beim Heranzoomen und brauchen mehr Datenvolumen.'));
 }
 function zeigeInfo(){
   Z.wahl=null; const a=(u,n)=>h('a',{href:u,target:'_blank',rel:'noopener'},n);
   blatt('info',h('div',{},h('h2',{},'Über diese Karte'),h('p',{class:'leise'},Object.keys(REGIONEN).length+' Städte in Deutschland')),
     h('p',{},'Jedes Fahrzeug steht dort, wo es nach Fahrplan und aktueller Verspätung gerade sein müsste. Tippe ein Schild an, um mitzufahren, oder eine Haltestelle für die Abfahrten.'),
-    h('h3',{},'Wie genau ist das?'),h('p',{},'Die offenen Daten für Deutschland enthalten Verspätungen, aber keine GPS-Positionen. Die Karte berechnet den Ort deshalb zwischen zwei Halten. Die Zeiten sind auf ganze Minuten gerundet, darum kann ein Fahrzeug real etwas weiter vorn oder hinten sein. Tempo, Haltezeit, Fahrzeugtyp und Länge sind geschätzt, die Modelle vereinfacht. Tunnel werden an der Oberfläche gezeigt.'),
-    h('h3',{},'Datenquellen'),h('ul',{class:'quellen'},h('li',{},'Fahrplan und Echtzeit: ',a('https://transitous.org/sources/','Transitous'),' mit Daten von DELFI e. V. und FlixBus'),h('li',{},'Karte und Gebäude: ',a('https://openfreemap.org','OpenFreeMap'),', ',a('https://www.openmaptiles.org/','OpenMapTiles'),', ',a('https://www.openstreetmap.org/copyright','© OpenStreetMap-Mitwirkende')),h('li',{},'Meldungen Dresden: ',a('https://www.vvo-online.de','Verkehrsverbund Oberelbe')),h('li',{},'Autobahn: ',a('https://verkehr.autobahn.de','Autobahn GmbH des Bundes'))),
+    h('h3',{},'Wie genau ist das?'),h('p',{},'Die offenen Daten für Deutschland enthalten Verspätungen, aber keine GPS-Positionen. Die Karte berechnet den Ort deshalb zwischen zwei Halten. Die Zeiten sind auf ganze Minuten gerundet, darum kann ein Fahrzeug real etwas weiter vorn oder hinten sein. Tempo, Haltezeit, Fahrzeugtyp und Länge sind geschätzt, die Modelle vereinfacht. Hausformen sind amtlich, Fassadenfarben, Fenster und Dachfarben erfunden. Tunnel werden an der Oberfläche gezeigt.'),
+    h('h3',{},'Datenquellen'),h('ul',{class:'quellen'},h('li',{},'Fahrplan und Echtzeit: ',a('https://transitous.org/sources/','Transitous'),' mit Daten von DELFI e. V. und FlixBus'),h('li',{},'Karte und Gebäude: ',a('https://openfreemap.org','OpenFreeMap'),', ',a('https://www.openmaptiles.org/','OpenMapTiles'),', ',a('https://www.openstreetmap.org/copyright','© OpenStreetMap-Mitwirkende')),h('li',{},'Häuser mit Dachform: ',a('https://basemap.de/produkte-und-dienste/3d','basemap.de 3D'),', © GeoBasis-DE / ',a('https://www.bkg.bund.de','BKG'),' (2026) ',a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0'),', Farben und Fenster ergänzt'),h('li',{},'Meldungen Dresden: ',a('https://www.vvo-online.de','Verkehrsverbund Oberelbe')),h('li',{},'Autobahn: ',a('https://verkehr.autobahn.de','Autobahn GmbH des Bundes'))),
     h('p',{},'Transitous wird ehrenamtlich betrieben und ist für freie, nicht kommerzielle Projekte gedacht. Die Seite fragt deshalb höchstens einmal pro Minute ab und pausiert im Hintergrund.'),
     h('h3',{},'Datenschutz und Kontakt'),h('p',{},'Die Seite speichert nur Ansicht, Stadt und Haltestellenliste in deinem Browser. Karte, Fahrplan und Meldungen lädt dein Browser direkt bei den genannten Diensten und die Kartenbibliothek bei jsDelivr, die dabei deine IP-Adresse sehen.'),
     h('p',{},'Fragen und Fehler bitte über ',a('https://github.com/skopf87/live-transit-3d/issues','GitHub'),'. Dort liegt auch der ',a('https://github.com/skopf87/live-transit-3d','offene Quellcode'),' (MIT-Lizenz).'),
@@ -805,10 +916,10 @@ function start(){
   const s=sonne(Date.now(),r.c[0],r.c[1]);
   try{ map=new maplibregl.Map({container:'karte',style:ganzerStil(farbwelt(s.alt)),center:r.c,zoom:r.z,pitch:52,maxPitch:83,minZoom:9.5,maxZoom:21,attributionControl:false,canvasContextAttributes:{antialias:!GROB||devicePixelRatio<2.5},pixelRatio:Math.min(devicePixelRatio||1,GROB?2:2),fadeDuration:150}); }
   catch(e){ console.error(e); hinweis('Dieser Browser kann die 3D-Karte nicht anzeigen (WebGL 2 fehlt oder ist abgeschaltet).'); return; }
-  map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a>'}),SCHMAL()?'top-right':'bottom-right');
-  ebene=new Fahrzeugebene(); cv=$('#marken'); cx=cv.getContext('2d');
+  map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a> © GeoBasis-DE / <a href="https://www.bkg.bund.de" target="_blank" rel="noopener">BKG</a> (2026) <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>'}),SCHMAL()?'top-right':'bottom-right');
+  ebene=new Fahrzeugebene(); haeuser=new Haeuserebene(); cv=$('#marken'); cx=cv.getContext('2d');
   const mass=()=>{ DPR=Math.min(devicePixelRatio||1,2.5); cv.width=innerWidth*DPR; cv.height=innerHeight*DPR; }; mass(); addEventListener('resize',mass);
-  map.on('load',()=>{ map.addLayer(ebene,'hst'); setzeRegion(k); map.on('render',marken); requestAnimationFrame(schleife); });
+  map.on('load',()=>{ map.addLayer(haeuser,'haus'); map.addLayer(ebene,'hst'); map.on('moveend',()=>{ if(!Z.folge) haeuser.pflege(); }); setInterval(()=>{ if(!document.hidden) haeuser.pflege(); },700); setzeRegion(k); map.on('render',marken); requestAnimationFrame(schleife); });
   map.on('error',e=>console.warn('Karte:',e&&e.error&&e.error.message));
   map.on('click',e=>{ const {x,y}=e.point; let b=null,bd=GROB?30:20; for(const f of Z.marken){ const d=Math.hypot(f.sx-x,(f.sy-y)*.9); if(d<bd){ bd=d; b=f; } } if(b){ waehle(b,Z.folge?Z.folge.art:null); return; }
     if(Z.folge) return; const w=GROB?16:8, q=map.queryRenderedFeatures([[x-w,y-w],[x+w,y+w]],{layers:['t-hst','hst']}); if(q.length){ q.sort((a,b)=>b.properties.w-a.properties.w); zeigeHalt(Z.halte[q[0].properties.k]); } else if(Z.blatt&&Z.blatt!=='licht'&&Z.blatt!=='ansicht') schliesse(); });

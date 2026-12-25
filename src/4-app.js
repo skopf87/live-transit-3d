@@ -15,9 +15,9 @@ const aufFarbe=c=>hell(c)>150?'#14181c':'#ffffff';
 const GROB=matchMedia('(pointer:coarse)').matches, SCHMAL=()=>innerWidth<760;
 
 /* ===== Zustand ===== */
-const E=Object.assign({faerbung:'linie',typisch:true,flach:false},speicher.lies('ansicht')||{});
+const E=Object.assign({faerbung:'linie',typisch:true,flach:false,haus:!(navigator.connection&&navigator.connection.saveData)},speicher.lies('ansicht')||{});
 const Z={region:null,rk:null,aus:new Set(),nurLinie:null,licht:null,wahl:null,folge:null,blatt:null,halte:[],meldungen:[],stau:[],letzter:0,fehler:0,marken:[],takt:0,welt:null,pause:false,maus:0};
-let map, ebene, cv, cx, DPR=1;
+let map, ebene, haeuser, cv, cx, DPR=1;
 
 /* ===== Farben der Fahrzeuge ===== */
 const SPAET=[[-99,'#2f7de1','zu früh'],[0,'#1f9d55','pünktlich'],[3,'#e0a100','ab 3 min'],[6,'#e8681a','ab 6 min'],[11,'#d11f2d','ab 11 min']];
@@ -35,7 +35,7 @@ const zeitJetzt=()=>Date.now();
 function lichtZeit(){ if(Z.licht==null) return Date.now(); const d=new Date(); d.setHours(0,0,0,0); return +d+Z.licht*36e5; }
 function setzeRegion(k,sofort){
   if(!REGIONEN[k]) k='dresden'; Z.rk=k; Z.region=REGIONEN[k]; Geo.setze(Z.region.c); fahrten.clear(); Z.nurLinie=null; Z.halte=[]; Z.meldungen=[]; Z.stau=[]; Z.lauf=(Z.lauf||0)+1;
-  loese(); schliesse(); $('#region').value=k; document.title='Nahverkehr live in 3D: '+Z.region.name; try{ history.replaceState(null,'','#'+k); }catch(e){}
+  haeuser.leeren(); loese(); schliesse(); $('#region').value=k; document.title='Nahverkehr live in 3D: '+Z.region.name; try{ history.replaceState(null,'','#'+k); }catch(e){}
   speicher.setze('region',k);
   const [s,w,n,o]=Z.region.bb, r=.12; map.setMaxBounds([[w-r*1.6,s-r],[o+r*1.6,n+r]]);
   map.jumpTo({center:Z.region.c,zoom:Z.region.z-(SCHMAL()?.7:0),pitch:E.flach?0:52,bearing:E.flach?0:-18});
@@ -245,14 +245,14 @@ function zeigeAnsicht(){
   Z.wahl=null; const merk=()=>{ speicher.setze('ansicht',E); zeigeAnsicht(); }, w=(k,v,n)=>h('button',{'aria-pressed':String(E[k]===v),onclick:()=>{ E[k]=v; if(k==='flach'){ map.easeTo({pitch:v?0:55,bearing:v?0:-18,duration:900}); } merk(); }},n);
   const leg=E.faerbung==='spaet'?[...SPAET.map(s=>[s[1],s[2]]),['#8a939c','ohne Echtzeit']]:E.faerbung==='art'?Object.values(ARTEN).map(a=>[a.farbe,a.name]):null;
   blatt('ansicht',h('div',{},h('h2',{},'Ansicht')),h('h3',{},'Schilder färben nach'),h('div',{class:'wahl'},w('faerbung','linie','Linie'),w('faerbung','art','Art'),w('faerbung','spaet','Verspätung')),leg?h('ul',{class:'legende'},leg.map(([c,n])=>h('li',{},h('i',{style:'background:'+c}),n))):null,
-    h('h3',{},'Fahrzeuge'),h('div',{class:'wahl'},w('typisch',true,'Typische Farben'),w('typisch',false,'Wie die Schilder')),h('h3',{},'Karte'),h('div',{class:'wahl'},w('flach',false,'3D'),w('flach',true,'Draufsicht')));
+    h('h3',{},'Fahrzeuge'),h('div',{class:'wahl'},w('typisch',true,'Typische Farben'),w('typisch',false,'Wie die Schilder')),h('h3',{},'Karte'),h('div',{class:'wahl'},w('flach',false,'3D'),w('flach',true,'Draufsicht')), h('h3',{},'Häuser'),h('div',{class:'wahl'},w('haus',true,'Mit Dächern'),w('haus',false,'Einfach')),h('p',{class:'leise',style:'margin-top:6px'},'Echte Dächer und Fassaden erscheinen beim Heranzoomen und brauchen mehr Datenvolumen.'));
 }
 function zeigeInfo(){
   Z.wahl=null; const a=(u,n)=>h('a',{href:u,target:'_blank',rel:'noopener'},n);
   blatt('info',h('div',{},h('h2',{},'Über diese Karte'),h('p',{class:'leise'},Object.keys(REGIONEN).length+' Städte in Deutschland')),
     h('p',{},'Jedes Fahrzeug steht dort, wo es nach Fahrplan und aktueller Verspätung gerade sein müsste. Tippe ein Schild an, um mitzufahren, oder eine Haltestelle für die Abfahrten.'),
-    h('h3',{},'Wie genau ist das?'),h('p',{},'Die offenen Daten für Deutschland enthalten Verspätungen, aber keine GPS-Positionen. Die Karte berechnet den Ort deshalb zwischen zwei Halten. Die Zeiten sind auf ganze Minuten gerundet, darum kann ein Fahrzeug real etwas weiter vorn oder hinten sein. Tempo, Haltezeit, Fahrzeugtyp und Länge sind geschätzt, die Modelle vereinfacht. Tunnel werden an der Oberfläche gezeigt.'),
-    h('h3',{},'Datenquellen'),h('ul',{class:'quellen'},h('li',{},'Fahrplan und Echtzeit: ',a('https://transitous.org/sources/','Transitous'),' mit Daten von DELFI e. V. und FlixBus'),h('li',{},'Karte und Gebäude: ',a('https://openfreemap.org','OpenFreeMap'),', ',a('https://www.openmaptiles.org/','OpenMapTiles'),', ',a('https://www.openstreetmap.org/copyright','© OpenStreetMap-Mitwirkende')),h('li',{},'Meldungen Dresden: ',a('https://www.vvo-online.de','Verkehrsverbund Oberelbe')),h('li',{},'Autobahn: ',a('https://verkehr.autobahn.de','Autobahn GmbH des Bundes'))),
+    h('h3',{},'Wie genau ist das?'),h('p',{},'Die offenen Daten für Deutschland enthalten Verspätungen, aber keine GPS-Positionen. Die Karte berechnet den Ort deshalb zwischen zwei Halten. Die Zeiten sind auf ganze Minuten gerundet, darum kann ein Fahrzeug real etwas weiter vorn oder hinten sein. Tempo, Haltezeit, Fahrzeugtyp und Länge sind geschätzt, die Modelle vereinfacht. Hausformen sind amtlich, Fassadenfarben, Fenster und Dachfarben erfunden. Tunnel werden an der Oberfläche gezeigt.'),
+    h('h3',{},'Datenquellen'),h('ul',{class:'quellen'},h('li',{},'Fahrplan und Echtzeit: ',a('https://transitous.org/sources/','Transitous'),' mit Daten von DELFI e. V. und FlixBus'),h('li',{},'Karte und Gebäude: ',a('https://openfreemap.org','OpenFreeMap'),', ',a('https://www.openmaptiles.org/','OpenMapTiles'),', ',a('https://www.openstreetmap.org/copyright','© OpenStreetMap-Mitwirkende')),h('li',{},'Häuser mit Dachform: ',a('https://basemap.de/produkte-und-dienste/3d','basemap.de 3D'),', © GeoBasis-DE / ',a('https://www.bkg.bund.de','BKG'),' (2026) ',a('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0'),', Farben und Fenster ergänzt'),h('li',{},'Meldungen Dresden: ',a('https://www.vvo-online.de','Verkehrsverbund Oberelbe')),h('li',{},'Autobahn: ',a('https://verkehr.autobahn.de','Autobahn GmbH des Bundes'))),
     h('p',{},'Transitous wird ehrenamtlich betrieben und ist für freie, nicht kommerzielle Projekte gedacht. Die Seite fragt deshalb höchstens einmal pro Minute ab und pausiert im Hintergrund.'),
     h('h3',{},'Datenschutz und Kontakt'),h('p',{},'Die Seite speichert nur Ansicht, Stadt und Haltestellenliste in deinem Browser. Karte, Fahrplan und Meldungen lädt dein Browser direkt bei den genannten Diensten und die Kartenbibliothek bei jsDelivr, die dabei deine IP-Adresse sehen.'),
     h('p',{},'Fragen und Fehler bitte über ',a('https://github.com/skopf87/live-transit-3d/issues','GitHub'),'. Dort liegt auch der ',a('https://github.com/skopf87/live-transit-3d','offene Quellcode'),' (MIT-Lizenz).'),
@@ -284,10 +284,10 @@ function start(){
   const s=sonne(Date.now(),r.c[0],r.c[1]);
   try{ map=new maplibregl.Map({container:'karte',style:ganzerStil(farbwelt(s.alt)),center:r.c,zoom:r.z,pitch:52,maxPitch:83,minZoom:9.5,maxZoom:21,attributionControl:false,canvasContextAttributes:{antialias:!GROB||devicePixelRatio<2.5},pixelRatio:Math.min(devicePixelRatio||1,GROB?2:2),fadeDuration:150}); }
   catch(e){ console.error(e); hinweis('Dieser Browser kann die 3D-Karte nicht anzeigen (WebGL 2 fehlt oder ist abgeschaltet).'); return; }
-  map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a>'}),SCHMAL()?'top-right':'bottom-right');
-  ebene=new Fahrzeugebene(); cv=$('#marken'); cx=cv.getContext('2d');
+  map.addControl(new maplibregl.AttributionControl({compact:true,customAttribution:'<a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a> © GeoBasis-DE / <a href="https://www.bkg.bund.de" target="_blank" rel="noopener">BKG</a> (2026) <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>'}),SCHMAL()?'top-right':'bottom-right');
+  ebene=new Fahrzeugebene(); haeuser=new Haeuserebene(); cv=$('#marken'); cx=cv.getContext('2d');
   const mass=()=>{ DPR=Math.min(devicePixelRatio||1,2.5); cv.width=innerWidth*DPR; cv.height=innerHeight*DPR; }; mass(); addEventListener('resize',mass);
-  map.on('load',()=>{ map.addLayer(ebene,'hst'); setzeRegion(k); map.on('render',marken); requestAnimationFrame(schleife); });
+  map.on('load',()=>{ map.addLayer(haeuser,'haus'); map.addLayer(ebene,'hst'); map.on('moveend',()=>{ if(!Z.folge) haeuser.pflege(); }); setInterval(()=>{ if(!document.hidden) haeuser.pflege(); },700); setzeRegion(k); map.on('render',marken); requestAnimationFrame(schleife); });
   map.on('error',e=>console.warn('Karte:',e&&e.error&&e.error.message));
   map.on('click',e=>{ const {x,y}=e.point; let b=null,bd=GROB?30:20; for(const f of Z.marken){ const d=Math.hypot(f.sx-x,(f.sy-y)*.9); if(d<bd){ bd=d; b=f; } } if(b){ waehle(b,Z.folge?Z.folge.art:null); return; }
     if(Z.folge) return; const w=GROB?16:8, q=map.queryRenderedFeatures([[x-w,y-w],[x+w,y+w]],{layers:['t-hst','hst']}); if(q.length){ q.sort((a,b)=>b.properties.w-a.properties.w); zeigeHalt(Z.halte[q[0].properties.k]); } else if(Z.blatt&&Z.blatt!=='licht'&&Z.blatt!=='ansicht') schliesse(); });

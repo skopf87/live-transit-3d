@@ -46,7 +46,7 @@ svg path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;strok
 #hinweis{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--u));width:max-content;max-width:min(520px,calc(100vw - 24px));padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;font-size:15.5px;line-height:1.35}
 .maplibregl-ctrl-attrib{font:400 12px/1.4 Barlow,sans-serif!important}:root[data-licht=nacht] .maplibregl-ctrl-attrib{background-color:rgba(23,28,33,.75)}:root[data-licht=nacht] .maplibregl-ctrl-attrib a{color:#c7d2dd}
 .blank #kopf,.blank #leiste,.blank #kamera,.blank #blatt{display:none}
-@media(min-width:760px){#arten{overflow:visible;width:max-content}}
+@media(min-width:760px){.maplibregl-ctrl-bottom-right{max-width:max(230px,calc(50vw - 190px))}#arten{overflow:visible;width:max-content}}
 @media(max-width:759px){
  #blatt{left:0;right:0;top:auto;bottom:0;width:auto;max-height:min(46vh,430px);border-radius:18px 18px 0 0;padding-bottom:var(--u)}
  body[data-blatt] #leiste{display:none}body[data-blatt=meldungen] #blatt,body[data-blatt=info] #blatt{max-height:72vh}
