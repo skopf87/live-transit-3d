@@ -103,12 +103,16 @@ function beleuchte(){
 setInterval(()=>{ if(map&&Z.region&&Z.licht==null&&!document.hidden) beleuchte(); },60e3);
 
 /* ===== Zeichnen ===== */
-const groesse=zo=>zo>=17?1:zo>=13?1+(17-zo)*.62:3.5;   // Fahrzeuge weiter weg etwas größer zeigen
+// Fahrzeuge weiter weg nur breiter und höher zeigen, nie länger: so bleiben Bug und Heck beim Zoomen an ihrem Ort
+const sanft=(a,b,x)=>{ const u=Math.min(1,Math.max(0,(x-a)/(b-a))); return u*u*(3-2*u); };
+const groesse=zo=>1+1.1*(1-sanft(14.4,16.6,zo));
+const koerper=zo=>zo>=14.2&&!(E.flach&&zo<15);
+const hub=zo=>koerper(zo)?sanft(14.4,16.2,zo):0;      // Schilder heben sich beim Heranzoomen gleitend vom Fahrzeug ab
 const pk={x:0,y:0}, pl={x:0,y:0}, po={x:0,y:0,w:0};
 function inRegion(x,y){ const g=Z.grenze; return x>g[0]&&x<g[2]&&y>g[1]&&y<g[3]; }
 function aktiv(f){ return !Z.aus.has(f.art)&&(!Z.nurLinie||f.linie===Z.nurLinie||f===Z.wahl); }
 function stelle(t){
-  const zo=map.getZoom(), g=groesse(zo), nah=zo>=13.3&&!(E.flach&&zo<15); ebene.leeren(); Z.zahl=0; Z.live=0; const M=Z.marken; M.length=0;
+  const zo=map.getZoom(), g=groesse(zo), nah=koerper(zo); ebene.leeren(); Z.zahl=0; Z.live=0; const M=Z.marken; M.length=0;
   const [s,w,n,o]=Z.region.bb, a=Geo.xy(w,n), b=Geo.xy(o,s); Z.grenze=[a[0]-1500,a[1]-1500,b[0]+1500,b[1]+1500];
   for(const f of fahrten.values()){
     if(!sichtbar(f,t)) continue; const p=ort(f,t); if(!inRegion(p.x,p.y)&&f!==Z.wahl) continue;
@@ -116,10 +120,10 @@ function stelle(t){
     if(!nah) { anWeg(f,p.s+6,pk); anWeg(f,p.s-6,pl); const d=Math.hypot(pk.x-pl.x,pk.y-pl.y)||1; f.cs=(pk.x-pl.x)/d; f.sn=(pk.y-pl.y)/d; continue; }
     if(Z.folge&&Z.folge.f===f&&Z.folge.art==='fahrer'&&Z.folge.u>=1){ let L=0; for(const w of f.wagen||wagenVon(f,Z.region)) L+=w[1]; anWeg(f,p.s+L/2+7,pk); anWeg(f,p.s+L/2-3,pl); const d=Math.hypot(pk.x-pl.x,pk.y-pl.y); if(d>.1){ f.cs=(pk.x-pl.x)/d; f.sn=(pk.y-pl.y)/d; } continue; }
     const wg=f.wagen||(f.wagen=wagenVon(f,Z.region)), [c1,c2]=lack(f,t,c), hl=f===Z.wahl?1:0; let L=0; for(const x of wg) L+=x[1]+.4;
-    const quer=f.art==='BUS'||f.art==='COACH'?1.7*Math.min(g,2):0; let q=p.s+L*g/2, nr=0;
-    for(const [k,len,dir] of wg){ const l=len*g; anWeg(f,q-l*.12,pk); anWeg(f,q-l*.88,pl); let cs=pk.x-pl.x, sn=pk.y-pl.y; const d=Math.hypot(cs,sn);
+    const quer=f.art==='BUS'||f.art==='COACH'?1.7:0; let q=p.s+L/2, nr=0;
+    for(const [k,len,dir] of wg){ const l=len; anWeg(f,q-l*.12,pk); anWeg(f,q-l*.88,pl); let cs=pk.x-pl.x, sn=pk.y-pl.y; const d=Math.hypot(cs,sn);
       if(d>.05){ cs/=d; sn/=d; } else { cs=f.cs||1; sn=f.sn||0; } const m=(l*.5-l*.12)/(l*.76), x=pk.x+(pl.x-pk.x)*m+p.ex-sn*quer, y=pk.y+(pl.y-pk.y)*m+p.ey+cs*quer;
-      if(!nr++){ f.cs=cs; f.sn=sn; } const r=dir===-1; ebene.wagen(r?k+'E':k,x,y,r?-cs:cs,r?-sn:sn,len,g,hl,c1,c2); q-=l+.4*g; }
+      if(!nr++){ f.cs=cs; f.sn=sn; } const r=dir===-1; ebene.wagen(r?k+'E':k,x,y,r?-cs:cs,r?-sn:sn,len/g,g,hl,c1,c2); q-=l+.4; }
   }
 }
 const pillen=new Map();
@@ -128,17 +132,17 @@ function pille(text,c,gross){ const k=text+c+gross+DPR; let p=pillen.get(k); if(
   e.width=B+2*r; e.height=H+2*r; x.font=`700 ${F}px "Barlow Semi Condensed",sans-serif`; x.fillStyle='#fff'; x.beginPath(); x.roundRect(0,0,B+2*r,H+2*r,6*DPR); x.fill(); x.fillStyle=c; x.beginPath(); x.roundRect(r*.75,r*.75,B+r*.5,H+r*.5,5*DPR); x.fill();
   x.fillStyle=aufFarbe(c); x.textAlign='center'; x.textBaseline='middle'; x.fillText(text,e.width/2,e.height/2+F*.06); pillen.set(k,p={e,b:e.width,h:e.height}); return p; }
 function marken(){
-  const W=cv.width,H=cv.height; cx.clearRect(0,0,W,H); if(!ebene.M) return; const zo=map.getZoom(), g=groesse(zo), text=zo>=12.35, nah=zo>=13.3&&!(E.flach&&zo<15), frei=new Set(), Zs=30*DPR;
+  const W=cv.width,H=cv.height; cx.clearRect(0,0,W,H); if(!ebene.M) return; const zo=map.getZoom(), g=groesse(zo), text=zo>=12.35, nah=koerper(zo), auf=hub(zo), frei=new Set(), Zs=30*DPR;
   const F=Z.folge&&Z.folge.u>=1?Z.folge:null, weit=F?(F.art==='fahrer'?700:F.p>50?2600:1e9):1e9;   // beim Mitfahren keine Schilder am Horizont
   const reihe=(F?Z.marken.filter(f=>Math.hypot(f.p.x-F.f.p.x,f.p.y-F.f.p.y)<weit):Z.marken.slice()).sort((a,b)=>(b===Z.wahl)-(a===Z.wahl)||(b.art!=='BUS')-(a.art!=='BUS')||a.hash-b.hash);
   for(const f of Z.marken) f.sx=-1e4;
   const punkte=[], schilder=[];
-  for(const f of reihe){ if(Z.folge&&Z.folge.f===f&&Z.folge.u>=1&&Z.folge.art!=='oben') continue; const hoch=nah?(f.art==='FERRY'?5.4:4.4)*g:0; if(!ebene.punkt(f.p.x,f.p.y,hoch,W,H,po)) continue;
+  for(const f of reihe){ if(Z.folge&&Z.folge.f===f&&Z.folge.u>=1&&Z.folge.art!=='oben') continue; const hoch=(f.art==='FERRY'?5.4:4.2)*auf; if(!ebene.punkt(f.p.x,f.p.y,hoch,W,H,po)) continue;
     if(po.x<-40||po.y<-40||po.x>W+40||po.y>H+40) continue; f.sx=po.x/DPR; f.sy=po.y/DPR; const wahl=f===Z.wahl;
     let schild=text||wahl||Z.nurLinie; if(schild&&!wahl){ const kx=Math.round(po.x/Zs),ky=Math.round(po.y/(Zs*.72)); const k=kx+','+ky; if(frei.has(k)||(!Z.nurLinie&&frei.has((kx+1)+','+ky)&&frei.has((kx-1)+','+ky))) schild=false; else frei.add(k); }
     (schild?schilder:punkte).push([f,po.x,po.y,wahl]); }
   for(const [f,x,y] of punkte){ const r=(nah?3.4:text?4.2:3.7)*DPR; cx.beginPath(); cx.arc(x,y,r+1.3*DPR,0,7); cx.fillStyle='#fff'; cx.fill(); cx.beginPath(); cx.arc(x,y,r,0,7); cx.fillStyle=f.c; cx.fill(); }
-  for(const [f,x,y0,wahl] of schilder.reverse()){ const p=pille(f.kurz,f.c,wahl), y=y0-(nah?p.h+7*DPR:p.h/2); if(nah){ cx.strokeStyle='#fff'; cx.lineWidth=3.4*DPR; cx.beginPath(); cx.moveTo(x,y+p.h-DPR); cx.lineTo(x,y0); cx.stroke(); cx.strokeStyle=f.c; cx.lineWidth=1.8*DPR; cx.stroke(); }
+  for(const [f,x,y0,wahl] of schilder.reverse()){ const p=pille(f.kurz,f.c,wahl), y=y0-p.h/2-auf*(p.h/2+7*DPR); if(auf>.35){ cx.strokeStyle='#fff'; cx.lineWidth=3.4*DPR; cx.beginPath(); cx.moveTo(x,y+p.h-DPR); cx.lineTo(x,y0); cx.stroke(); cx.strokeStyle=f.c; cx.lineWidth=1.8*DPR; cx.stroke(); }
     cx.drawImage(p.e,Math.round(x-p.b/2),Math.round(y)); f.sy=(y+p.h/2)/DPR; }
 }
 let vorher=0, naechst=0, warten=false;
