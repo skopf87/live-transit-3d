@@ -1,6 +1,6 @@
 # Nahverkehr live in 3D
 
-Eine 3D-Karte mit Straßenbahnen, Bussen, S-Bahnen, Zügen und Fähren in Sachsen, gespeist aus offenen Fahrplan- und Echtzeitdaten. Testversion mit Dresden, Leipzig, Chemnitz, Zwickau, Plauen und Görlitz.
+Eine 3D-Karte mit Straßenbahnen, Bussen, S-Bahnen, Zügen und Fähren in 40 deutschen Städten, gespeist aus offenen Fahrplan- und Echtzeitdaten. Aufgenommen sind Städte, in denen die offenen Daten zum größten Teil live sind (Stand Dezember 2026).
 
 **Ansehen:** https://skopf87.github.io/live-transit-3d/
 
@@ -23,10 +23,10 @@ Die genutzten Daten enthalten Verspätungen, aber keine GPS-Positionen. Der Ort 
 Ein Eintrag in `REGIONEN` in `src/1-daten.js` genügt:
 
 ```js
-bremen: {name:'Bremen', c:[8.807,53.076], z:13, bb:[53.02,8.65,53.16,8.95], ab:['A1','A27'], farben:{}, gelenk:/^$/},
+bremen: stadt('Bremen', 8.807, 53.078, ['A1','A27']),
 ```
 
-`c` ist der Mittelpunkt (Länge, Breite), `bb` der Rahmen (Süd, West, Nord, Ost), `ab` die Autobahnen für Staumeldungen. Wie viel davon live ist, hängt von den Echtzeitdaten der jeweiligen Stadt ab.
+Angaben: Name, Länge, Breite, Autobahnen für Staumeldungen, optional Fahrzeugfarben. In Bremen, Braunschweig, Cottbus und Duisburg fehlten Ende 2026 für viele oder alle Straßenbahnen Echtzeitdaten, deshalb sind sie nicht dabei. Wie viel davon live ist, hängt von den Echtzeitdaten der jeweiligen Stadt ab.
 
 ## Bauen
 

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <title>Nahverkehr live in 3D: Dresden</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="3D-Karte mit Straßenbahnen, Bussen, S-Bahnen und Zügen in Sachsen, live aus offenen Fahrplan- und Echtzeitdaten.">
+<meta name="description" content="3D-Karte mit Straßenbahnen, Bussen, S-Bahnen und Zügen in 40 deutschen Städten, live aus offenen Fahrplan- und Echtzeitdaten.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b2023'/%3E%3Crect x='8' y='5' width='16' height='20' rx='4' fill='%23ffd21a'/%3E%3Crect x='10.5' y='9' width='11' height='7' rx='1' fill='%231b2023'/%3E%3C/svg%3E">
 <meta name="referrer" content="origin-when-cross-origin">
 <!--
-  Nahverkehr live in 3D, Testversion für Sachsen. Lizenz: MIT.
+  Nahverkehr live in 3D. Lizenz: MIT.
   Idee nach OVNL (https://ovnl.matttimmermans.com/) von Matt Timmermans, eigener Code.
   Daten: Transitous/DELFI, OpenFreeMap/OpenMapTiles/OpenStreetMap, VVO, Autobahn GmbH.
   Quellcode und Kontakt: https://github.com/skopf87/live-transit-3d
@@ -98,7 +98,7 @@ svg path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;strok
   <div id="arten" role="group" aria-label="Verkehrsmittel ein- und ausblenden"></div>
 </div>
 <div id="suche" hidden>
-  <form id="suchform"><input id="suchfeld" type="search" placeholder="Haltestelle oder Linie" autocomplete="off" aria-label="Haltestelle oder Linie suchen"><button type="button" class="rund" id="suchzu" aria-label="Suche schließen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></form>
+  <form id="suchform"><input id="suchfeld" type="search" placeholder="Haltestelle, Linie oder Stadt" autocomplete="off" aria-label="Haltestelle, Linie oder Stadt suchen"><button type="button" class="rund" id="suchzu" aria-label="Suche schließen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></form>
   <ul id="treffer"></ul>
 </div>
 <aside id="blatt" hidden></aside>
@@ -119,9 +119,12 @@ svg path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;strok
 <script>
 'use strict';
 /* ===== Regionen =====
-   Eine neue Stadt braucht nur eine Zeile: Name, Mittelpunkt [lon,lat], Startzoom, Rahmen [Süd,West,Nord,Ost].
-   Optional: strip = Ortsname, der vor Haltestellen wegfällt; ab = Autobahnen für Staumeldungen;
+   Eine neue Stadt braucht nur eine Zeile: stadt(Name, Länge, Breite, [Autobahnen], {Farben}).
+   Autobahnen werden für Staumeldungen abgefragt;
    farben = typische Fahrzeugfarben [Lack, Zweitfarbe]. */
+const rahmen=(c,a=.085,b=.14)=>[c[1]-a,c[0]-b,c[1]+a,c[0]+b].map(x=>+x.toFixed(3));
+const stadt=(name,lon,lat,ab,farben={},x={})=>({name,c:[lon,lat],z:13.1,bb:rahmen([lon,lat]),ab,farben,gelenk:/^$/,...x});
+const ROT=['#d8121f','#f4f4f0'], BLAU=['#f2f4f6','#1c63b7'];
 const REGIONEN = {
   dresden:  {name:'Dresden',  c:[13.7385,51.0530], z:13.1, bb:[50.97,13.57,51.14,13.95], ab:['A4','A13','A17'], vvo:true,
              farben:{TRAM:['#ffd21a','#2b2e33'], BUS:['#ffd21a','#f4f4f0'], SUBURBAN:['#d8121f','#f2f2f2'], FERRY:['#f4f4f0','#ffd21a'], FUNICULAR:['#ffd21a','#f4f4f0']}, gelenk:/^6\d$/},
@@ -131,6 +134,41 @@ const REGIONEN = {
   zwickau:  {name:'Zwickau',  c:[12.4950,50.7185], z:13.2, bb:[50.65,12.40,50.80,12.60], ab:['A4','A72'], farben:{}, gelenk:/^$/},
   plauen:   {name:'Plauen',   c:[12.1355,50.4955], z:13.2, bb:[50.44,12.04,50.55,12.23], ab:['A72'], farben:{}, gelenk:/^$/},
   goerlitz: {name:'Görlitz',  c:[14.9850,51.1500], z:13.2, bb:[51.08,14.88,51.22,15.04], ab:['A4'], farben:{}, gelenk:/^$/}
+,
+  berlin:      stadt('Berlin',13.4000,52.5170,['A10','A100','A111','A113','A115'],{TRAM:['#f2d11f','#f4f4f0'],BUS:['#f2d11f','#2b2e33'],SUBWAY:['#f2d11f','#2b2e33'],SUBURBAN:['#b8322a','#e8b730']},{gelenk:/^(M|X)?\d*[02468]$/}),
+  hamburg:     stadt('Hamburg',9.9930,53.5530,['A1','A7','A23','A24','A255'],{SUBWAY:['#d3d8db','#d8121f'],BUS:['#f4f4f0','#d8121f']}),
+  muenchen:    stadt('München',11.5750,48.1390,['A8','A9','A94','A95','A96','A99'],{TRAM:BLAU,SUBWAY:BLAU,BUS:BLAU}),
+  koeln:       stadt('Köln',6.9560,50.9400,['A1','A3','A4','A57','A59','A555'],{TRAM:['#f4f4f0','#d8121f'],SUBWAY:['#f4f4f0','#d8121f'],BUS:['#f4f4f0','#d8121f']}),
+  frankfurt:   stadt('Frankfurt',8.6780,50.1120,['A3','A5','A66','A648','A661'],{TRAM:['#0a9ba5','#f4f4f0'],SUBWAY:['#0a9ba5','#f4f4f0']}),
+  stuttgart:   stadt('Stuttgart',9.1800,48.7800,['A8','A81','A831'],{SUBWAY:['#f7c600','#f4f4f0']}),
+  duesseldorf: stadt('Düsseldorf',6.7830,51.2250,['A3','A44','A46','A52','A57','A59']),
+  dortmund:    stadt('Dortmund',7.4650,51.5130,['A1','A2','A40','A45']),
+  essen:       stadt('Essen',7.0120,51.4560,['A2','A40','A42','A44','A52']),
+  bochum:      stadt('Bochum',7.2190,51.4810,['A40','A42','A43','A44','A448']),
+  bonn:        stadt('Bonn',7.1000,50.7330,['A59','A555','A562','A565']),
+  bielefeld:   stadt('Bielefeld',8.5320,52.0230,['A2','A33']),
+  muenster:    stadt('Münster',7.6270,51.9610,['A1','A43']),
+  hannover:    stadt('Hannover',9.7360,52.3750,['A2','A7','A37','A352'],{SUBWAY:['#9cc22d','#2b2e33'],TRAM:['#9cc22d','#2b2e33']}),
+  kiel:        stadt('Kiel',10.1330,54.3220,['A210','A215']),
+  rostock:     stadt('Rostock',12.1250,54.0980,['A19','A20']),
+  schwerin:    stadt('Schwerin',11.4130,53.6300,['A14','A24']),
+  potsdam:     stadt('Potsdam',13.0600,52.3960,['A10','A115']),
+  magdeburg:   stadt('Magdeburg',11.6330,52.1300,['A2','A14']),
+  halle:       stadt('Halle',11.9700,51.4830,['A14','A38','A143']),
+  erfurt:      stadt('Erfurt',11.0300,50.9780,['A4','A71']),
+  jena:        stadt('Jena',11.5870,50.9270,['A4']),
+  gera:        stadt('Gera',12.0820,50.8790,['A4','A9']),
+  nuernberg:   stadt('Nürnberg',11.0770,49.4520,['A3','A6','A9','A73'],{TRAM:ROT,SUBWAY:ROT,BUS:ROT}),
+  augsburg:    stadt('Augsburg',10.8960,48.3680,['A8']),
+  wuerzburg:   stadt('Würzburg',9.9330,49.7920,['A3','A7','A81']),
+  ulm:         stadt('Ulm',9.9900,48.3990,['A7','A8']),
+  karlsruhe:   stadt('Karlsruhe',8.4040,49.0090,['A5','A8','A65']),
+  mannheim:    stadt('Mannheim',8.4680,49.4880,['A5','A6','A61','A650','A656']),
+  freiburg:    stadt('Freiburg',7.8480,47.9960,['A5']),
+  mainz:       stadt('Mainz',8.2650,49.9990,['A60','A63','A66','A643','A671']),
+  darmstadt:   stadt('Darmstadt',8.6510,49.8730,['A5','A67']),
+  kassel:      stadt('Kassel',9.4940,51.3150,['A7','A44','A49']),
+  saarbruecken:stadt('Saarbrücken',6.9950,49.2350,['A1','A6','A620','A623'])
 };
 
 /* ===== Verkehrsmittel =====
@@ -139,7 +177,7 @@ const ARTEN = {
   TRAM:     {name:'Straßenbahn', farbe:'#c8102e', vmax:17, halt:18, lack:'#f1f1ec'},
   BUS:      {name:'Bus',         farbe:'#8e3a8e', vmax:18, halt:14, lack:'#f1f1ec'},
   SUBURBAN: {name:'S-Bahn',      farbe:'#2e8b3a', vmax:40, halt:40, lack:'#d8121f'},
-  SUBWAY:   {name:'U-Bahn',      farbe:'#115d91', vmax:22, halt:25, lack:'#f1f1ec'},
+  SUBWAY:   {name:'U-/Stadtbahn',      farbe:'#115d91', vmax:22, halt:25, lack:'#f1f1ec'},
   REGIO:    {name:'Regionalzug', farbe:'#d9601a', vmax:44, halt:50, lack:'#e9ebec'},
   FERN:     {name:'Fernzug',     farbe:'#5b6b7b', vmax:75, halt:80, lack:'#f4f5f5'},
   FERRY:    {name:'Fähre',       farbe:'#0e86c4', vmax:4,  halt:60, lack:'#f4f4f0'},
@@ -180,8 +218,9 @@ function punkte(s, prec){               // -> Float64Array mit lokalen Metern, o
 
 /* ===== Linie, Haltestellenname ===== */
 function linieVon(name){ const m=/^(.*?)\s*\((\d+)\)$/.exec(name||''); return m?{linie:m[1],nr:m[2]}:{linie:name||'?',nr:''}; }
-function kurz(linie){ return linie.replace(/^FlixBus .*/,'Flix').replace(/^(ICE|IC|EC|RJ|rj|railjet|FLX|NJ|EN)\b.*/,'$1').slice(0,7); }
-function halt(name, region){ const n=region.name; let s=name||''; if(s.startsWith(n+' ')) s=s.slice(n.length+1); else if(s.startsWith(n+', ')) s=s.slice(n.length+2); return s||name; }
+function kurz(linie){ return linie.replace(/^FlixBus .*/,'Flix').replace(/^(ICE|IC|ECE|EC|RJ|rj|railjet|FLX|NJ|EN)\b.*/,'$1').slice(0,7); }
+function halt(name, region){ const n=region.name; let s=(name||'').replace(new RegExp(' \\('+n+'\\)$'),'');
+  s=s.replace(new RegExp('^'+n+'(?: \\([^)]*\\)| am Main)?,? +(?=\\S)'),''); return s||name; }
 
 /* ===== Fahrten =====
    Die Schnittstelle liefert Teilstücke Halt -> Halt mit ganzen Minuten. Wir setzen sie je Fahrt zu einem
@@ -263,7 +302,7 @@ function wagenVon(f,region){
     case 'TRAM': return [['tram',9.6,1],['tramM',8.4],['tramM',8.4],['tramM',8.4],['tram',9.6,-1]];
     case 'BUS': return region.gelenk.test(f.linie)?[['bus',10.4,1],['busH',7.4]]:[['bus',12,1]];
     case 'COACH': return [['bus',13.4,1]];
-    case 'SUBURBAN': return region.name==='Leipzig'?[['zug',19,1],['zugM',17],['zugM',17],['zug',19,-1]]:[['lok',18.9,1],['dosto',26.8],['dosto',26.8],['dosto',26.8],['dosto',26.8]];
+    case 'SUBURBAN': return region.name!=='Dresden'?[['zug',19,1],['zugM',17],['zugM',17],['zug',19,-1]]:[['lok',18.9,1],['dosto',26.8],['dosto',26.8],['dosto',26.8],['dosto',26.8]];
     case 'SUBWAY': return [['zug',18,1],['zugM',18],['zugM',18],['zug',18,-1]];
     case 'REGIO': return [['zug',18.5,1],['zugM',17],['zug',18.5,-1]];
     case 'FERN': return /^(ICE|RJ|rj|railjet)/.test(f.linie)?[['ice',25.8,1],['iceM',25],['iceM',25],['iceM',25],['iceM',25],['iceM',25],['ice',25.8,-1]]:[['lok',18.9,1],['iceM',26.4],['iceM',26.4],['iceM',26.4],['iceM',26.4],['iceM',26.4]];
@@ -531,13 +570,13 @@ async function ladeFahrten(){
   clearTimeout(taktTimer); const lauf=Z.lauf, b=Z.region.bb, t=zeitJetzt();
   try{
     const j=await holeJson(`${API}v5/map/trips?zoom=16&min=${b[0]},${b[1]}&max=${b[2]},${b[3]}&startTime=${iso(t-VOR)}&endTime=${iso(t+NACH)}`);
-    if(lauf!==Z.lauf) return; nimmTeile(j,zeitJetzt()); Z.letzter=zeitJetzt(); Z.fehler=0; hinweis(null); arten(); stand();
+    if(lauf!==Z.lauf) return; nimmTeile(j,zeitJetzt()); Z.gross=j.length>1800; Z.letzter=zeitJetzt(); Z.fehler=0; hinweis(null); arten(); stand();
   }catch(e){
     if(lauf!==Z.lauf) return; Z.fehler++; console.warn('Abruf fehlgeschlagen:',e);
     if(!Z.letzter||zeitJetzt()-Z.letzter>150e3) hinweis(Z.letzter?'Die Live-Daten kommen gerade nicht nach. Ich versuche es weiter.':(/^https?:$/.test(location.protocol)&&self===top?'Keine Verbindung zu den Live-Daten. Bitte die Internetverbindung prüfen.':'Keine Verbindung zu den Live-Daten. In der Vorschau sind sie gesperrt: Datei herunterladen und in Chrome öffnen.'),'Neu laden',()=>{ hinweis(null); ladeFahrten(); ladeHalte(); ladeMeldungen(); });
     stand();
   }
-  if(!document.hidden&&!Z.pause) taktTimer=setTimeout(ladeFahrten,Z.fehler?Math.min(3e5,2e4*2**Z.fehler):TAKT);
+  if(!document.hidden&&!Z.pause) taktTimer=setTimeout(ladeFahrten,Z.fehler?Math.min(3e5,2e4*2**Z.fehler):Z.gross?90e3:TAKT);
 }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) clearTimeout(taktTimer); else if(Z.region&&!Z.pause&&zeitJetzt()-Z.letzter>TAKT*.8) ladeFahrten(); });
 // Nach 40 Minuten ohne Bedienung pausieren, um den ehrenamtlich betriebenen Dienst zu schonen
@@ -721,17 +760,17 @@ function zeigeLicht(){
 }
 function zeigeAnsicht(){
   Z.wahl=null; const merk=()=>{ speicher.setze('ansicht',E); zeigeAnsicht(); }, w=(k,v,n)=>h('button',{'aria-pressed':String(E[k]===v),onclick:()=>{ E[k]=v; if(k==='flach'){ map.easeTo({pitch:v?0:55,bearing:v?0:-18,duration:900}); } merk(); }},n);
-  const leg=E.faerbung==='spaet'?[...SPAET.map(s=>[s[1],s[2]]),['#8a939c','ohne Echtzeit']]:E.faerbung==='art'?Object.values(ARTEN).filter(a=>a!==ARTEN.SUBWAY).map(a=>[a.farbe,a.name]):null;
+  const leg=E.faerbung==='spaet'?[...SPAET.map(s=>[s[1],s[2]]),['#8a939c','ohne Echtzeit']]:E.faerbung==='art'?Object.values(ARTEN).map(a=>[a.farbe,a.name]):null;
   blatt('ansicht',h('div',{},h('h2',{},'Ansicht')),h('h3',{},'Schilder färben nach'),h('div',{class:'wahl'},w('faerbung','linie','Linie'),w('faerbung','art','Art'),w('faerbung','spaet','Verspätung')),leg?h('ul',{class:'legende'},leg.map(([c,n])=>h('li',{},h('i',{style:'background:'+c}),n))):null,
     h('h3',{},'Fahrzeuge'),h('div',{class:'wahl'},w('typisch',true,'Typische Farben'),w('typisch',false,'Wie die Schilder')),h('h3',{},'Karte'),h('div',{class:'wahl'},w('flach',false,'3D'),w('flach',true,'Draufsicht')));
 }
 function zeigeInfo(){
   Z.wahl=null; const a=(u,n)=>h('a',{href:u,target:'_blank',rel:'noopener'},n);
-  blatt('info',h('div',{},h('h2',{},'Über diese Karte'),h('p',{class:'leise'},'Testversion für Sachsen')),
+  blatt('info',h('div',{},h('h2',{},'Über diese Karte'),h('p',{class:'leise'},Object.keys(REGIONEN).length+' Städte in Deutschland')),
     h('p',{},'Jedes Fahrzeug steht dort, wo es nach Fahrplan und aktueller Verspätung gerade sein müsste. Tippe ein Schild an, um mitzufahren, oder eine Haltestelle für die Abfahrten.'),
     h('h3',{},'Wie genau ist das?'),h('p',{},'Die offenen Daten für Deutschland enthalten Verspätungen, aber keine GPS-Positionen. Die Karte berechnet den Ort deshalb zwischen zwei Halten. Die Zeiten sind auf ganze Minuten gerundet, darum kann ein Fahrzeug real etwas weiter vorn oder hinten sein. Tempo, Haltezeit, Fahrzeugtyp und Länge sind geschätzt, die Modelle vereinfacht. Tunnel werden an der Oberfläche gezeigt.'),
     h('h3',{},'Datenquellen'),h('ul',{class:'quellen'},h('li',{},'Fahrplan und Echtzeit: ',a('https://transitous.org/sources/','Transitous'),' mit Daten von DELFI e. V. und FlixBus'),h('li',{},'Karte und Gebäude: ',a('https://openfreemap.org','OpenFreeMap'),', ',a('https://www.openmaptiles.org/','OpenMapTiles'),', ',a('https://www.openstreetmap.org/copyright','© OpenStreetMap-Mitwirkende')),h('li',{},'Meldungen Dresden: ',a('https://www.vvo-online.de','Verkehrsverbund Oberelbe')),h('li',{},'Autobahn: ',a('https://verkehr.autobahn.de','Autobahn GmbH des Bundes'))),
-    h('p',{},'Transitous wird ehrenamtlich betrieben und ist für freie, nicht kommerzielle Projekte gedacht. Die Seite fragt deshalb nur einmal pro Minute ab und pausiert im Hintergrund.'),
+    h('p',{},'Transitous wird ehrenamtlich betrieben und ist für freie, nicht kommerzielle Projekte gedacht. Die Seite fragt deshalb höchstens einmal pro Minute ab und pausiert im Hintergrund.'),
     h('h3',{},'Datenschutz und Kontakt'),h('p',{},'Die Seite speichert nur Ansicht, Stadt und Haltestellenliste in deinem Browser. Karte, Fahrplan und Meldungen lädt dein Browser direkt bei den genannten Diensten und die Kartenbibliothek bei jsDelivr, die dabei deine IP-Adresse sehen.'),
     h('p',{},'Fragen und Fehler bitte über ',a('https://github.com/skopf87/live-transit-3d/issues','GitHub'),'. Dort liegt auch der ',a('https://github.com/skopf87/live-transit-3d','offene Quellcode'),' (MIT-Lizenz).'),
     h('p',{},'Idee nach ',a('https://ovnl.matttimmermans.com/','OVNL'),' von Matt Timmermans für die Niederlande. Code, Modelle und Gestaltung sind eigenständig.'),
@@ -743,7 +782,7 @@ function stand(){ const e=$('#stand'); if(!Z.letzter){ e.textContent=Z.fehler?'K
 let artenK='';
 function arten(){ if(!Z.grenze) return; const t=zeitJetzt(), n={}; for(const f of fahrten.values()) if(f.p&&sichtbar(f,t)&&inRegion(f.p.x,f.p.y)) n[f.art]=(n[f.art]||0)+1; const k=JSON.stringify([n,[...Z.aus],Z.nurLinie,Z.rk]); if(k===artenK) return; artenK=k;
   $('#arten').replaceChildren(...(Z.nurLinie?[h('button',{class:'chip','aria-pressed':'true',onclick:()=>{ Z.nurLinie=null; arten(); }},'Nur Linie '+Z.nurLinie,bild('zu',14))]:[]),...Object.keys(ARTEN).filter(a=>n[a]).map(a=>h('button',{class:'chip','aria-pressed':String(!Z.aus.has(a)),onclick:()=>{ Z.aus.has(a)?Z.aus.delete(a):Z.aus.add(a); arten(); }},h('i',{style:'background:'+ARTEN[a].farbe}),ARTEN[a].name,h('b',{},n[a])))); }
-function hinweis(text,knopf,tu){ const e=$('#hinweis'); if(!text){ e.hidden=true; return; } e.replaceChildren(h('span',{},text),knopf?h('button',{class:'knopf',onclick:tu},knopf):null); e.hidden=false; }
+function hinweis(text,knopf,tu){ const e=$('#hinweis'); if(!text){ e.hidden=true; return; } e.replaceChildren(h('span',{},text),...(knopf?[h('button',{class:'knopf',onclick:tu},knopf)]:[])); e.hidden=false; }
 const glatt=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/str\.|strasse/g,'str');
 function suche(an){ $('#suche').hidden=!an; if(an){ const i=$('#suchfeld'); i.value=''; treffer(''); i.focus(); } }
 function treffer(q){ q=glatt(q.trim()); const L=[], t=zeitJetzt(), linien=new Map(); for(const f of fahrten.values()) if(f.p&&sichtbar(f,t)&&inRegion(f.p.x,f.p.y)&&f.art!=='COACH'&&f.art!=='FERN'){ const o=linien.get(f.linie)||{f,n:0}; o.n++; linien.set(f.linie,o); }
@@ -751,13 +790,13 @@ function treffer(q){ q=glatt(q.trim()); const L=[], t=zeitJetzt(), linien=new Ma
   for(const [l,o] of [...linien].sort((a,b)=>a[0].localeCompare(b[0],'de',{numeric:true}))) if(q?glatt(l)===q||(q.length>1&&glatt(l).startsWith(q)):o.f.art==='TRAM') L.push(h('li',{},h('button',{onclick:()=>{ zu(); Z.nurLinie=l; arten(); zeigeLinie(l); }},schildchen(l,o.f.farbe||ARTEN[o.f.art].farbe),h('span',{class:'n'},'Linie '+l,h('small',{},ARTEN[o.f.art].name)),h('span',{class:'m'},o.n+' unterwegs'))));
   if(q){ const T=Z.halte.map(a=>{ const n=glatt(a.name), i=n.indexOf(q); return i<0?null:[a,(i===0?0:/[\s-]/.test(n[i-1])?1:2)*100-a.w]; }).filter(Boolean).sort((a,b)=>a[1]-b[1]).slice(0,12); for(const [a] of T) L.push(h('li',{},h('button',{onclick:()=>{ zu(); loese(); zeigeHalt(a,true); }},h('span',{class:'hzeichen'},'H'),h('span',{class:'n'},a.name,h('small',{},a.arten.map(x=>ARTEN[x].name).join(', ')))))); 
     for(const k in REGIONEN) if(k!==Z.rk&&glatt(REGIONEN[k].name).startsWith(q)) L.push(h('li',{},h('button',{onclick:()=>{ zu(); setzeRegion(k); }},h('span',{class:'n'},REGIONEN[k].name,h('small',{},'Stadt wechseln'))))); }
-  $('#treffer').replaceChildren(...(L.length?L:[h('li',{class:'leise'},q?'Nichts gefunden.':'Haltestelle oder Linie eingeben')])); }
+  $('#treffer').replaceChildren(...(L.length?L:[h('li',{class:'leise'},q?'Nichts gefunden.':'Haltestelle, Linie oder Stadt eingeben')])); }
 function zeigeLinie(l){ const P=[...fahrten.values()].filter(f=>f.linie===l&&f.p&&inRegion(f.p.x,f.p.y)); if(!P.length) return; let a=1e9,b=1e9,c=-1e9,d=-1e9; for(const f of P){ a=Math.min(a,f.p.x);b=Math.min(b,f.p.y);c=Math.max(c,f.p.x);d=Math.max(d,f.p.y); } loese(); map.fitBounds([Geo.ll(a-300,d+300),Geo.ll(c+300,b-300)],{padding:SCHMAL()?{top:150,bottom:120,left:40,right:40}:120,maxZoom:15,duration:1300}); }
 
 /* ===== Start ===== */
 function start(){
   if(!window.maplibregl){ hinweis('Die Kartenbibliothek ließ sich nicht laden. Bitte Internetverbindung prüfen und neu laden.','Neu laden',()=>location.reload()); return; }
-  for(const k in REGIONEN) $('#region').append(h('option',{value:k},REGIONEN[k].name));
+  for(const k of Object.keys(REGIONEN).sort((a,b)=>REGIONEN[a].name.localeCompare(REGIONEN[b].name,'de'))) $('#region').append(h('option',{value:k},REGIONEN[k].name));
   const k=REGIONEN[location.hash.slice(1)]?location.hash.slice(1):REGIONEN[speicher.lies('region')]?speicher.lies('region'):'dresden', r=REGIONEN[k]; Geo.setze(r.c);
   const s=sonne(Date.now(),r.c[0],r.c[1]);
   try{ map=new maplibregl.Map({container:'karte',style:ganzerStil(farbwelt(s.alt)),center:r.c,zoom:r.z,pitch:52,maxPitch:83,minZoom:9.5,maxZoom:21,attributionControl:false,canvasContextAttributes:{antialias:!GROB||devicePixelRatio<2.5},pixelRatio:Math.min(devicePixelRatio||1,GROB?2:2),fadeDuration:150}); }

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <title>Nahverkehr live in 3D: Dresden</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="3D-Karte mit Straßenbahnen, Bussen, S-Bahnen und Zügen in Sachsen, live aus offenen Fahrplan- und Echtzeitdaten.">
+<meta name="description" content="3D-Karte mit Straßenbahnen, Bussen, S-Bahnen und Zügen in 40 deutschen Städten, live aus offenen Fahrplan- und Echtzeitdaten.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b2023'/%3E%3Crect x='8' y='5' width='16' height='20' rx='4' fill='%23ffd21a'/%3E%3Crect x='10.5' y='9' width='11' height='7' rx='1' fill='%231b2023'/%3E%3C/svg%3E">
 <meta name="referrer" content="origin-when-cross-origin">
 <!--
-  Nahverkehr live in 3D, Testversion für Sachsen. Lizenz: MIT.
+  Nahverkehr live in 3D. Lizenz: MIT.
   Idee nach OVNL (https://ovnl.matttimmermans.com/) von Matt Timmermans, eigener Code.
   Daten: Transitous/DELFI, OpenFreeMap/OpenMapTiles/OpenStreetMap, VVO, Autobahn GmbH.
   Quellcode und Kontakt: https://github.com/skopf87/live-transit-3d
@@ -34,7 +34,7 @@
   <div id="arten" role="group" aria-label="Verkehrsmittel ein- und ausblenden"></div>
 </div>
 <div id="suche" hidden>
-  <form id="suchform"><input id="suchfeld" type="search" placeholder="Haltestelle oder Linie" autocomplete="off" aria-label="Haltestelle oder Linie suchen"><button type="button" class="rund" id="suchzu" aria-label="Suche schließen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></form>
+  <form id="suchform"><input id="suchfeld" type="search" placeholder="Haltestelle, Linie oder Stadt" autocomplete="off" aria-label="Haltestelle, Linie oder Stadt suchen"><button type="button" class="rund" id="suchzu" aria-label="Suche schließen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></form>
   <ul id="treffer"></ul>
 </div>
 <aside id="blatt" hidden></aside>

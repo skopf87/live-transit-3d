@@ -49,13 +49,13 @@ async function ladeFahrten(){
   clearTimeout(taktTimer); const lauf=Z.lauf, b=Z.region.bb, t=zeitJetzt();
   try{
     const j=await holeJson(`${API}v5/map/trips?zoom=16&min=${b[0]},${b[1]}&max=${b[2]},${b[3]}&startTime=${iso(t-VOR)}&endTime=${iso(t+NACH)}`);
-    if(lauf!==Z.lauf) return; nimmTeile(j,zeitJetzt()); Z.letzter=zeitJetzt(); Z.fehler=0; hinweis(null); arten(); stand();
+    if(lauf!==Z.lauf) return; nimmTeile(j,zeitJetzt()); Z.gross=j.length>1800; Z.letzter=zeitJetzt(); Z.fehler=0; hinweis(null); arten(); stand();
   }catch(e){
     if(lauf!==Z.lauf) return; Z.fehler++; console.warn('Abruf fehlgeschlagen:',e);
     if(!Z.letzter||zeitJetzt()-Z.letzter>150e3) hinweis(Z.letzter?'Die Live-Daten kommen gerade nicht nach. Ich versuche es weiter.':(/^https?:$/.test(location.protocol)&&self===top?'Keine Verbindung zu den Live-Daten. Bitte die Internetverbindung prüfen.':'Keine Verbindung zu den Live-Daten. In der Vorschau sind sie gesperrt: Datei herunterladen und in Chrome öffnen.'),'Neu laden',()=>{ hinweis(null); ladeFahrten(); ladeHalte(); ladeMeldungen(); });
     stand();
   }
-  if(!document.hidden&&!Z.pause) taktTimer=setTimeout(ladeFahrten,Z.fehler?Math.min(3e5,2e4*2**Z.fehler):TAKT);
+  if(!document.hidden&&!Z.pause) taktTimer=setTimeout(ladeFahrten,Z.fehler?Math.min(3e5,2e4*2**Z.fehler):Z.gross?90e3:TAKT);
 }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) clearTimeout(taktTimer); else if(Z.region&&!Z.pause&&zeitJetzt()-Z.letzter>TAKT*.8) ladeFahrten(); });
 // Nach 40 Minuten ohne Bedienung pausieren, um den ehrenamtlich betriebenen Dienst zu schonen
@@ -239,17 +239,17 @@ function zeigeLicht(){
 }
 function zeigeAnsicht(){
   Z.wahl=null; const merk=()=>{ speicher.setze('ansicht',E); zeigeAnsicht(); }, w=(k,v,n)=>h('button',{'aria-pressed':String(E[k]===v),onclick:()=>{ E[k]=v; if(k==='flach'){ map.easeTo({pitch:v?0:55,bearing:v?0:-18,duration:900}); } merk(); }},n);
-  const leg=E.faerbung==='spaet'?[...SPAET.map(s=>[s[1],s[2]]),['#8a939c','ohne Echtzeit']]:E.faerbung==='art'?Object.values(ARTEN).filter(a=>a!==ARTEN.SUBWAY).map(a=>[a.farbe,a.name]):null;
+  const leg=E.faerbung==='spaet'?[...SPAET.map(s=>[s[1],s[2]]),['#8a939c','ohne Echtzeit']]:E.faerbung==='art'?Object.values(ARTEN).map(a=>[a.farbe,a.name]):null;
   blatt('ansicht',h('div',{},h('h2',{},'Ansicht')),h('h3',{},'Schilder färben nach'),h('div',{class:'wahl'},w('faerbung','linie','Linie'),w('faerbung','art','Art'),w('faerbung','spaet','Verspätung')),leg?h('ul',{class:'legende'},leg.map(([c,n])=>h('li',{},h('i',{style:'background:'+c}),n))):null,
     h('h3',{},'Fahrzeuge'),h('div',{class:'wahl'},w('typisch',true,'Typische Farben'),w('typisch',false,'Wie die Schilder')),h('h3',{},'Karte'),h('div',{class:'wahl'},w('flach',false,'3D'),w('flach',true,'Draufsicht')));
 }
 function zeigeInfo(){
   Z.wahl=null; const a=(u,n)=>h('a',{href:u,target:'_blank',rel:'noopener'},n);
-  blatt('info',h('div',{},h('h2',{},'Über diese Karte'),h('p',{class:'leise'},'Testversion für Sachsen')),
+  blatt('info',h('div',{},h('h2',{},'Über diese Karte'),h('p',{class:'leise'},Object.keys(REGIONEN).length+' Städte in Deutschland')),
     h('p',{},'Jedes Fahrzeug steht dort, wo es nach Fahrplan und aktueller Verspätung gerade sein müsste. Tippe ein Schild an, um mitzufahren, oder eine Haltestelle für die Abfahrten.'),
     h('h3',{},'Wie genau ist das?'),h('p',{},'Die offenen Daten für Deutschland enthalten Verspätungen, aber keine GPS-Positionen. Die Karte berechnet den Ort deshalb zwischen zwei Halten. Die Zeiten sind auf ganze Minuten gerundet, darum kann ein Fahrzeug real etwas weiter vorn oder hinten sein. Tempo, Haltezeit, Fahrzeugtyp und Länge sind geschätzt, die Modelle vereinfacht. Tunnel werden an der Oberfläche gezeigt.'),
     h('h3',{},'Datenquellen'),h('ul',{class:'quellen'},h('li',{},'Fahrplan und Echtzeit: ',a('https://transitous.org/sources/','Transitous'),' mit Daten von DELFI e. V. und FlixBus'),h('li',{},'Karte und Gebäude: ',a('https://openfreemap.org','OpenFreeMap'),', ',a('https://www.openmaptiles.org/','OpenMapTiles'),', ',a('https://www.openstreetmap.org/copyright','© OpenStreetMap-Mitwirkende')),h('li',{},'Meldungen Dresden: ',a('https://www.vvo-online.de','Verkehrsverbund Oberelbe')),h('li',{},'Autobahn: ',a('https://verkehr.autobahn.de','Autobahn GmbH des Bundes'))),
-    h('p',{},'Transitous wird ehrenamtlich betrieben und ist für freie, nicht kommerzielle Projekte gedacht. Die Seite fragt deshalb nur einmal pro Minute ab und pausiert im Hintergrund.'),
+    h('p',{},'Transitous wird ehrenamtlich betrieben und ist für freie, nicht kommerzielle Projekte gedacht. Die Seite fragt deshalb höchstens einmal pro Minute ab und pausiert im Hintergrund.'),
     h('h3',{},'Datenschutz und Kontakt'),h('p',{},'Die Seite speichert nur Ansicht, Stadt und Haltestellenliste in deinem Browser. Karte, Fahrplan und Meldungen lädt dein Browser direkt bei den genannten Diensten und die Kartenbibliothek bei jsDelivr, die dabei deine IP-Adresse sehen.'),
     h('p',{},'Fragen und Fehler bitte über ',a('https://github.com/skopf87/live-transit-3d/issues','GitHub'),'. Dort liegt auch der ',a('https://github.com/skopf87/live-transit-3d','offene Quellcode'),' (MIT-Lizenz).'),
     h('p',{},'Idee nach ',a('https://ovnl.matttimmermans.com/','OVNL'),' von Matt Timmermans für die Niederlande. Code, Modelle und Gestaltung sind eigenständig.'),
@@ -261,7 +261,7 @@ function stand(){ const e=$('#stand'); if(!Z.letzter){ e.textContent=Z.fehler?'K
 let artenK='';
 function arten(){ if(!Z.grenze) return; const t=zeitJetzt(), n={}; for(const f of fahrten.values()) if(f.p&&sichtbar(f,t)&&inRegion(f.p.x,f.p.y)) n[f.art]=(n[f.art]||0)+1; const k=JSON.stringify([n,[...Z.aus],Z.nurLinie,Z.rk]); if(k===artenK) return; artenK=k;
   $('#arten').replaceChildren(...(Z.nurLinie?[h('button',{class:'chip','aria-pressed':'true',onclick:()=>{ Z.nurLinie=null; arten(); }},'Nur Linie '+Z.nurLinie,bild('zu',14))]:[]),...Object.keys(ARTEN).filter(a=>n[a]).map(a=>h('button',{class:'chip','aria-pressed':String(!Z.aus.has(a)),onclick:()=>{ Z.aus.has(a)?Z.aus.delete(a):Z.aus.add(a); arten(); }},h('i',{style:'background:'+ARTEN[a].farbe}),ARTEN[a].name,h('b',{},n[a])))); }
-function hinweis(text,knopf,tu){ const e=$('#hinweis'); if(!text){ e.hidden=true; return; } e.replaceChildren(h('span',{},text),knopf?h('button',{class:'knopf',onclick:tu},knopf):null); e.hidden=false; }
+function hinweis(text,knopf,tu){ const e=$('#hinweis'); if(!text){ e.hidden=true; return; } e.replaceChildren(h('span',{},text),...(knopf?[h('button',{class:'knopf',onclick:tu},knopf)]:[])); e.hidden=false; }
 const glatt=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/str\.|strasse/g,'str');
 function suche(an){ $('#suche').hidden=!an; if(an){ const i=$('#suchfeld'); i.value=''; treffer(''); i.focus(); } }
 function treffer(q){ q=glatt(q.trim()); const L=[], t=zeitJetzt(), linien=new Map(); for(const f of fahrten.values()) if(f.p&&sichtbar(f,t)&&inRegion(f.p.x,f.p.y)&&f.art!=='COACH'&&f.art!=='FERN'){ const o=linien.get(f.linie)||{f,n:0}; o.n++; linien.set(f.linie,o); }
@@ -269,13 +269,13 @@ function treffer(q){ q=glatt(q.trim()); const L=[], t=zeitJetzt(), linien=new Ma
   for(const [l,o] of [...linien].sort((a,b)=>a[0].localeCompare(b[0],'de',{numeric:true}))) if(q?glatt(l)===q||(q.length>1&&glatt(l).startsWith(q)):o.f.art==='TRAM') L.push(h('li',{},h('button',{onclick:()=>{ zu(); Z.nurLinie=l; arten(); zeigeLinie(l); }},schildchen(l,o.f.farbe||ARTEN[o.f.art].farbe),h('span',{class:'n'},'Linie '+l,h('small',{},ARTEN[o.f.art].name)),h('span',{class:'m'},o.n+' unterwegs'))));
   if(q){ const T=Z.halte.map(a=>{ const n=glatt(a.name), i=n.indexOf(q); return i<0?null:[a,(i===0?0:/[\s-]/.test(n[i-1])?1:2)*100-a.w]; }).filter(Boolean).sort((a,b)=>a[1]-b[1]).slice(0,12); for(const [a] of T) L.push(h('li',{},h('button',{onclick:()=>{ zu(); loese(); zeigeHalt(a,true); }},h('span',{class:'hzeichen'},'H'),h('span',{class:'n'},a.name,h('small',{},a.arten.map(x=>ARTEN[x].name).join(', ')))))); 
     for(const k in REGIONEN) if(k!==Z.rk&&glatt(REGIONEN[k].name).startsWith(q)) L.push(h('li',{},h('button',{onclick:()=>{ zu(); setzeRegion(k); }},h('span',{class:'n'},REGIONEN[k].name,h('small',{},'Stadt wechseln'))))); }
-  $('#treffer').replaceChildren(...(L.length?L:[h('li',{class:'leise'},q?'Nichts gefunden.':'Haltestelle oder Linie eingeben')])); }
+  $('#treffer').replaceChildren(...(L.length?L:[h('li',{class:'leise'},q?'Nichts gefunden.':'Haltestelle, Linie oder Stadt eingeben')])); }
 function zeigeLinie(l){ const P=[...fahrten.values()].filter(f=>f.linie===l&&f.p&&inRegion(f.p.x,f.p.y)); if(!P.length) return; let a=1e9,b=1e9,c=-1e9,d=-1e9; for(const f of P){ a=Math.min(a,f.p.x);b=Math.min(b,f.p.y);c=Math.max(c,f.p.x);d=Math.max(d,f.p.y); } loese(); map.fitBounds([Geo.ll(a-300,d+300),Geo.ll(c+300,b-300)],{padding:SCHMAL()?{top:150,bottom:120,left:40,right:40}:120,maxZoom:15,duration:1300}); }
 
 /* ===== Start ===== */
 function start(){
   if(!window.maplibregl){ hinweis('Die Kartenbibliothek ließ sich nicht laden. Bitte Internetverbindung prüfen und neu laden.','Neu laden',()=>location.reload()); return; }
-  for(const k in REGIONEN) $('#region').append(h('option',{value:k},REGIONEN[k].name));
+  for(const k of Object.keys(REGIONEN).sort((a,b)=>REGIONEN[a].name.localeCompare(REGIONEN[b].name,'de'))) $('#region').append(h('option',{value:k},REGIONEN[k].name));
   const k=REGIONEN[location.hash.slice(1)]?location.hash.slice(1):REGIONEN[speicher.lies('region')]?speicher.lies('region'):'dresden', r=REGIONEN[k]; Geo.setze(r.c);
   const s=sonne(Date.now(),r.c[0],r.c[1]);
   try{ map=new maplibregl.Map({container:'karte',style:ganzerStil(farbwelt(s.alt)),center:r.c,zoom:r.z,pitch:52,maxPitch:83,minZoom:9.5,maxZoom:21,attributionControl:false,canvasContextAttributes:{antialias:!GROB||devicePixelRatio<2.5},pixelRatio:Math.min(devicePixelRatio||1,GROB?2:2),fadeDuration:150}); }

@@ -1,7 +1,10 @@
 /* ===== Regionen =====
-   Eine neue Stadt braucht nur eine Zeile: Name, Mittelpunkt [lon,lat], Startzoom, Rahmen [Süd,West,Nord,Ost].
-   Optional: strip = Ortsname, der vor Haltestellen wegfällt; ab = Autobahnen für Staumeldungen;
+   Eine neue Stadt braucht nur eine Zeile: stadt(Name, Länge, Breite, [Autobahnen], {Farben}).
+   Autobahnen werden für Staumeldungen abgefragt;
    farben = typische Fahrzeugfarben [Lack, Zweitfarbe]. */
+const rahmen=(c,a=.085,b=.14)=>[c[1]-a,c[0]-b,c[1]+a,c[0]+b].map(x=>+x.toFixed(3));
+const stadt=(name,lon,lat,ab,farben={},x={})=>({name,c:[lon,lat],z:13.1,bb:rahmen([lon,lat]),ab,farben,gelenk:/^$/,...x});
+const ROT=['#d8121f','#f4f4f0'], BLAU=['#f2f4f6','#1c63b7'];
 const REGIONEN = {
   dresden:  {name:'Dresden',  c:[13.7385,51.0530], z:13.1, bb:[50.97,13.57,51.14,13.95], ab:['A4','A13','A17'], vvo:true,
              farben:{TRAM:['#ffd21a','#2b2e33'], BUS:['#ffd21a','#f4f4f0'], SUBURBAN:['#d8121f','#f2f2f2'], FERRY:['#f4f4f0','#ffd21a'], FUNICULAR:['#ffd21a','#f4f4f0']}, gelenk:/^6\d$/},
@@ -11,6 +14,41 @@ const REGIONEN = {
   zwickau:  {name:'Zwickau',  c:[12.4950,50.7185], z:13.2, bb:[50.65,12.40,50.80,12.60], ab:['A4','A72'], farben:{}, gelenk:/^$/},
   plauen:   {name:'Plauen',   c:[12.1355,50.4955], z:13.2, bb:[50.44,12.04,50.55,12.23], ab:['A72'], farben:{}, gelenk:/^$/},
   goerlitz: {name:'Görlitz',  c:[14.9850,51.1500], z:13.2, bb:[51.08,14.88,51.22,15.04], ab:['A4'], farben:{}, gelenk:/^$/}
+,
+  berlin:      stadt('Berlin',13.4000,52.5170,['A10','A100','A111','A113','A115'],{TRAM:['#f2d11f','#f4f4f0'],BUS:['#f2d11f','#2b2e33'],SUBWAY:['#f2d11f','#2b2e33'],SUBURBAN:['#b8322a','#e8b730']},{gelenk:/^(M|X)?\d*[02468]$/}),
+  hamburg:     stadt('Hamburg',9.9930,53.5530,['A1','A7','A23','A24','A255'],{SUBWAY:['#d3d8db','#d8121f'],BUS:['#f4f4f0','#d8121f']}),
+  muenchen:    stadt('München',11.5750,48.1390,['A8','A9','A94','A95','A96','A99'],{TRAM:BLAU,SUBWAY:BLAU,BUS:BLAU}),
+  koeln:       stadt('Köln',6.9560,50.9400,['A1','A3','A4','A57','A59','A555'],{TRAM:['#f4f4f0','#d8121f'],SUBWAY:['#f4f4f0','#d8121f'],BUS:['#f4f4f0','#d8121f']}),
+  frankfurt:   stadt('Frankfurt',8.6780,50.1120,['A3','A5','A66','A648','A661'],{TRAM:['#0a9ba5','#f4f4f0'],SUBWAY:['#0a9ba5','#f4f4f0']}),
+  stuttgart:   stadt('Stuttgart',9.1800,48.7800,['A8','A81','A831'],{SUBWAY:['#f7c600','#f4f4f0']}),
+  duesseldorf: stadt('Düsseldorf',6.7830,51.2250,['A3','A44','A46','A52','A57','A59']),
+  dortmund:    stadt('Dortmund',7.4650,51.5130,['A1','A2','A40','A45']),
+  essen:       stadt('Essen',7.0120,51.4560,['A2','A40','A42','A44','A52']),
+  bochum:      stadt('Bochum',7.2190,51.4810,['A40','A42','A43','A44','A448']),
+  bonn:        stadt('Bonn',7.1000,50.7330,['A59','A555','A562','A565']),
+  bielefeld:   stadt('Bielefeld',8.5320,52.0230,['A2','A33']),
+  muenster:    stadt('Münster',7.6270,51.9610,['A1','A43']),
+  hannover:    stadt('Hannover',9.7360,52.3750,['A2','A7','A37','A352'],{SUBWAY:['#9cc22d','#2b2e33'],TRAM:['#9cc22d','#2b2e33']}),
+  kiel:        stadt('Kiel',10.1330,54.3220,['A210','A215']),
+  rostock:     stadt('Rostock',12.1250,54.0980,['A19','A20']),
+  schwerin:    stadt('Schwerin',11.4130,53.6300,['A14','A24']),
+  potsdam:     stadt('Potsdam',13.0600,52.3960,['A10','A115']),
+  magdeburg:   stadt('Magdeburg',11.6330,52.1300,['A2','A14']),
+  halle:       stadt('Halle',11.9700,51.4830,['A14','A38','A143']),
+  erfurt:      stadt('Erfurt',11.0300,50.9780,['A4','A71']),
+  jena:        stadt('Jena',11.5870,50.9270,['A4']),
+  gera:        stadt('Gera',12.0820,50.8790,['A4','A9']),
+  nuernberg:   stadt('Nürnberg',11.0770,49.4520,['A3','A6','A9','A73'],{TRAM:ROT,SUBWAY:ROT,BUS:ROT}),
+  augsburg:    stadt('Augsburg',10.8960,48.3680,['A8']),
+  wuerzburg:   stadt('Würzburg',9.9330,49.7920,['A3','A7','A81']),
+  ulm:         stadt('Ulm',9.9900,48.3990,['A7','A8']),
+  karlsruhe:   stadt('Karlsruhe',8.4040,49.0090,['A5','A8','A65']),
+  mannheim:    stadt('Mannheim',8.4680,49.4880,['A5','A6','A61','A650','A656']),
+  freiburg:    stadt('Freiburg',7.8480,47.9960,['A5']),
+  mainz:       stadt('Mainz',8.2650,49.9990,['A60','A63','A66','A643','A671']),
+  darmstadt:   stadt('Darmstadt',8.6510,49.8730,['A5','A67']),
+  kassel:      stadt('Kassel',9.4940,51.3150,['A7','A44','A49']),
+  saarbruecken:stadt('Saarbrücken',6.9950,49.2350,['A1','A6','A620','A623'])
 };
 
 /* ===== Verkehrsmittel =====
@@ -19,7 +57,7 @@ const ARTEN = {
   TRAM:     {name:'Straßenbahn', farbe:'#c8102e', vmax:17, halt:18, lack:'#f1f1ec'},
   BUS:      {name:'Bus',         farbe:'#8e3a8e', vmax:18, halt:14, lack:'#f1f1ec'},
   SUBURBAN: {name:'S-Bahn',      farbe:'#2e8b3a', vmax:40, halt:40, lack:'#d8121f'},
-  SUBWAY:   {name:'U-Bahn',      farbe:'#115d91', vmax:22, halt:25, lack:'#f1f1ec'},
+  SUBWAY:   {name:'U-/Stadtbahn',      farbe:'#115d91', vmax:22, halt:25, lack:'#f1f1ec'},
   REGIO:    {name:'Regionalzug', farbe:'#d9601a', vmax:44, halt:50, lack:'#e9ebec'},
   FERN:     {name:'Fernzug',     farbe:'#5b6b7b', vmax:75, halt:80, lack:'#f4f5f5'},
   FERRY:    {name:'Fähre',       farbe:'#0e86c4', vmax:4,  halt:60, lack:'#f4f4f0'},
@@ -60,8 +98,9 @@ function punkte(s, prec){               // -> Float64Array mit lokalen Metern, o
 
 /* ===== Linie, Haltestellenname ===== */
 function linieVon(name){ const m=/^(.*?)\s*\((\d+)\)$/.exec(name||''); return m?{linie:m[1],nr:m[2]}:{linie:name||'?',nr:''}; }
-function kurz(linie){ return linie.replace(/^FlixBus .*/,'Flix').replace(/^(ICE|IC|EC|RJ|rj|railjet|FLX|NJ|EN)\b.*/,'$1').slice(0,7); }
-function halt(name, region){ const n=region.name; let s=name||''; if(s.startsWith(n+' ')) s=s.slice(n.length+1); else if(s.startsWith(n+', ')) s=s.slice(n.length+2); return s||name; }
+function kurz(linie){ return linie.replace(/^FlixBus .*/,'Flix').replace(/^(ICE|IC|ECE|EC|RJ|rj|railjet|FLX|NJ|EN)\b.*/,'$1').slice(0,7); }
+function halt(name, region){ const n=region.name; let s=(name||'').replace(new RegExp(' \\('+n+'\\)$'),'');
+  s=s.replace(new RegExp('^'+n+'(?: \\([^)]*\\)| am Main)?,? +(?=\\S)'),''); return s||name; }
 
 /* ===== Fahrten =====
    Die Schnittstelle liefert Teilstücke Halt -> Halt mit ganzen Minuten. Wir setzen sie je Fahrt zu einem
@@ -143,7 +182,7 @@ function wagenVon(f,region){
     case 'TRAM': return [['tram',9.6,1],['tramM',8.4],['tramM',8.4],['tramM',8.4],['tram',9.6,-1]];
     case 'BUS': return region.gelenk.test(f.linie)?[['bus',10.4,1],['busH',7.4]]:[['bus',12,1]];
     case 'COACH': return [['bus',13.4,1]];
-    case 'SUBURBAN': return region.name==='Leipzig'?[['zug',19,1],['zugM',17],['zugM',17],['zug',19,-1]]:[['lok',18.9,1],['dosto',26.8],['dosto',26.8],['dosto',26.8],['dosto',26.8]];
+    case 'SUBURBAN': return region.name!=='Dresden'?[['zug',19,1],['zugM',17],['zugM',17],['zug',19,-1]]:[['lok',18.9,1],['dosto',26.8],['dosto',26.8],['dosto',26.8],['dosto',26.8]];
     case 'SUBWAY': return [['zug',18,1],['zugM',18],['zugM',18],['zug',18,-1]];
     case 'REGIO': return [['zug',18.5,1],['zugM',17],['zug',18.5,-1]];
     case 'FERN': return /^(ICE|RJ|rj|railjet)/.test(f.linie)?[['ice',25.8,1],['iceM',25],['iceM',25],['iceM',25],['iceM',25],['iceM',25],['ice',25.8,-1]]:[['lok',18.9,1],['iceM',26.4],['iceM',26.4],['iceM',26.4],['iceM',26.4],['iceM',26.4]];
