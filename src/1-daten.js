@@ -123,17 +123,18 @@ function nimmTeile(liste, jetzt){
     const bekannt=new Map(f.teile.map(s=>[s.k,s]));
     const frisch=teile.map(x=>{
       const k=x.from.stopId+'>'+x.to.stopId+'@'+x.scheduledDeparture, a=bekannt.get(k);
-      const p=a&&a.pl===x.polyline.length?a.p:punkte(x.polyline,5);
-      return {k,p,pl:x.polyline.length,von:x.from.name,nach:x.to.name,vonId:x.from.stopId,nachId:x.to.stopId,
+      const gleich=a&&a.pl===x.polyline.length, p=gleich?a.p0:punkte(x.polyline,5);
+      return {k,p,p0:p,gk:gleich?a.gk:null,pg:gleich?a.pg:null,vonGl:x.from.track,nachGl:x.to.track,pl:x.polyline.length,von:x.from.name,nach:x.to.name,vonId:x.from.stopId,nachId:x.to.stopId,
         ab:+new Date(x.departure),an:+new Date(x.arrival),sab:+new Date(x.scheduledDeparture),san:+new Date(x.scheduledArrival),rt:!!x.realTime};
     }).filter(s=>s.p.length>=4||s.an>=s.ab).sort((a,b)=>a.sab-b.sab||a.san-b.san||a.ab-b.ab);
     // bis zu zwei frühere Teilstücke behalten, damit lange Züge hinten Gleis haben
     const ks=new Set(frisch.map(s=>s.k)); let vorher=f.teile.filter(s=>!ks.has(s.k)&&s.san<=frisch[0].sab).slice(-2);
     while(vorher.length&&vorher[vorher.length-1].nachId!==frisch[0].vonId) vorher=[];
-    f.teile=vorher.concat(frisch); f.gesehen=jetzt; baue(f);
+    f.teile=vorher.concat(frisch); f.gesehen=jetzt; Gleise.anwenden(f); baue(f);
     if(alt&&f.weg){ const n=ort(f,jetzt), dx=alt.x-n.x, dy=alt.y-n.y; if(Math.hypot(dx,dy)<700){ f.ox=dx; f.oy=dy; f.ot=jetzt; } else f.ox=f.oy=0; }
   }
   for(const [id,f] of fahrten) if(jetzt-f.gesehen>4*60e3||(f.D&&jetzt>f.D[f.D.length-1]+60e3)) fahrten.delete(id);
+  Gleise.alle();
 }
 function streu(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0)/4294967296; }
 
