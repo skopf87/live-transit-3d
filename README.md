@@ -2,7 +2,7 @@
 
 Eine 3D-Karte mit Straßenbahnen, Bussen, S-Bahnen, Zügen und Fähren in Sachsen, gespeist aus offenen Fahrplan- und Echtzeitdaten. Testversion mit Dresden, Leipzig, Chemnitz, Zwickau, Plauen und Görlitz.
 
-**Ansehen:** https://skopf87.github.io/nahverkehr-live-3d/
+**Ansehen:** https://skopf87.github.io/live-transit-3d/
 
 Die Idee stammt von [OVNL](https://ovnl.matttimmermans.com/) von Matt Timmermans für die Niederlande. Code, Modelle und Gestaltung hier sind eigenständig.
 
