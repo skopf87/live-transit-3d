@@ -59,6 +59,8 @@ function stil(p){
   q('tram','line','transportation',['all',kein,cl('transit'),tramF],{'line-color':p.tram,'line-width':z(11,.6,14,1.4,18,5)},rund,{minzoom:11});
   L.push({id:'linie-rand',type:'line',source:'linie',filter:['==',['get','t'],'w'],paint:{'line-color':p.halo,'line-width':z(10,5,14,8,18,18),'line-opacity':.8},layout:rund});
   L.push({id:'linie',type:'line',source:'linie',filter:['==',['get','t'],'w'],paint:{'line-color':['get','c'],'line-width':z(10,2.5,14,4.5,18,11)},layout:rund});
+  L.push({id:'fahrtspur-rand',type:'line',source:'fahrtspur',paint:{'line-color':p.nacht>.5?'#162529':'#f2ffff','line-width':z(11,4,18,8),'line-opacity':.88},layout:rund});
+  L.push({id:'fahrtspur',type:'line',source:'fahrtspur',paint:{'line-color':p.nacht>.5?'#91feeb':'#00766f','line-width':z(11,2,18,4),'line-opacity':.94,'line-dasharray':[2,1.3]},layout:rund});
   L.push({id:'stau',type:'line',source:'stau',paint:{'line-color':'#e2231a','line-width':z(8,3,14,7,18,20),'line-opacity':.85},layout:rund});
   const txt=(c,h,w)=>({'text-color':c,'text-halo-color':h,'text-halo-width':w||1.4});
   q('t-str','symbol','transportation_name',cl('primary','secondary','tertiary','minor','trunk'),txt(p.text,p.halo,1.2),{'symbol-placement':'line','text-field':NAME,'text-font':LAUT,'text-size':z(14,10,18,15),'symbol-spacing':420},{minzoom:14.6});   // vor den Häusern, damit Straßennamen nicht auf Dächern liegen
@@ -81,7 +83,7 @@ const LEER={type:'FeatureCollection',features:[]};
 function ganzerStil(p){
   return {version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources:{omt:{type:'vector',url:'https://tiles.openfreemap.org/planet',attribution:'<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>'},
-      hst:{type:'geojson',data:LEER}, linie:{type:'geojson',data:LEER,lineMetrics:false}, stau:{type:'geojson',data:LEER}},
+      hst:{type:'geojson',data:LEER}, linie:{type:'geojson',data:LEER,lineMetrics:false}, fahrtspur:{type:'geojson',data:LEER}, stau:{type:'geojson',data:LEER}},
     layers:stil(p), transition:{duration:0,delay:0}};
 }
 function faerbeKarte(map,p,s){

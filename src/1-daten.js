@@ -51,6 +51,19 @@ const REGIONEN = {
   saarbruecken:stadt('Saarbrücken',6.9950,49.2350,['A1','A6','A620','A623'])
 };
 
+/* Deutschlandkarte: Übersicht ohne Abfragen; Details nur für einen lokalen Ausschnitt. */
+const DE='deutschland', DE_BB=[47.2,5.85,55.15,15.10];
+const DE_KARTE={name:'Deutschland',c:[10.4,51.15],z:5.7,bb:DE_BB,ab:[],farben:{},gelenk:/^$/};
+const DE_ZOOM=10.5, DE_WARTE=15e3;
+function deAusschnitt(c,z){
+  if(!Number.isFinite(z)||z<DE_ZOOM||!c.every(Number.isFinite)) return null;
+  const [x,y]=c,[s,w,n,o]=DE_BB;
+  if(x<w||x>o||y<s||y>n) return null;
+  const bb=rahmen([x,y],.14,.24).map((v,i)=>i<2?Math.max(v,DE_BB[i]):Math.min(v,DE_BB[i]));
+  return {...DE_KARTE,c:[x,y],bb};
+}
+function deImAusschnitt(c,b){ return c[0]>=b[1]&&c[0]<=b[3]&&c[1]>=b[0]&&c[1]<=b[2]; }
+
 /* ===== Verkehrsmittel =====
    vmax in m/s, halt = angenommene Haltezeit in s, wagen = Längen der Wagen in m */
 const ARTEN = {
@@ -96,6 +109,61 @@ function punkte(s, prec){               // -> Float64Array mit lokalen Metern, o
   return o;
 }
 
+/* Kurze Rückläufer direkt an der Haltekoordinate: nur dann korrigieren,
+   wenn das kurze Verbindungsstück einem geladenen Gleis folgt. Lange
+   Weichenwege, Kehrten und fehlende Kartenabdeckung bleiben unangetastet. */
+function gleisKorridor(linien, a, c){
+  const u=c[0]-a[0],v=c[1]-a[1],l=Math.hypot(u,v);
+  if(l<1) return false;
+  const punkte=[0,.25,.5,.75,1].map(t=>[a[0]+u*t,a[1]+v*t]);
+  return linien.some(p=>{
+    const nah=punkte.map(()=>false);
+    for(let i=0;i+3<p.length;i+=2){
+      const x=p[i],y=p[i+1],dx=p[i+2]-x,dy=p[i+3]-y,len2=dx*dx+dy*dy;
+      if(len2<.5||Math.abs(dx*u+dy*v)<.78*Math.sqrt(len2)*l) continue;
+      for(let j=0;j<punkte.length;j++){
+        const [px,py]=punkte[j],t=Math.max(0,Math.min(1,((px-x)*dx+(py-y)*dy)/len2));
+        if((px-x-t*dx)**2+(py-y-t*dy)**2<=81) nah[j]=true;
+      }
+    }
+    return nah.every(Boolean);
+  });
+}
+function geladenerGleisKorridor(){
+  let linien;
+  return (a,c)=>{
+    if(!linien){
+      linien=[];
+      try{
+        const f=typeof map!=='undefined'&&map?.querySourceFeatures('omt',{sourceLayer:'transportation',filter:['==',['get','class'],'rail']});
+        for(const e of f||[]){
+          const g=e.geometry;
+          for(const l of g?.type==='LineString'?[g.coordinates]:g?.type==='MultiLineString'?g.coordinates:[]){
+            linien.push(l.flatMap(p=>Geo.xy(p[0],p[1])));
+          }
+        }
+      }catch(e){ return false; }
+    }
+    return gleisKorridor(linien,a,c);
+  };
+}
+function ohneHalteSpitze(p, art, amGleis){
+  if(!['SUBURBAN','SUBWAY','REGIO','FERN','TRAM'].includes(art)||p.length<8||!amGleis) return p;
+  const n=p.length/2, weg=[], max=art==='TRAM'?25:65;
+  // Nur jeweils der einzelne Punkt direkt nach/vor dem unveränderten Halt.
+  for(const i of [1,n-2]){
+    const k=2*i, ax=p[k-2], ay=p[k-1], bx=p[k], by=p[k+1], cx=p[k+2], cy=p[k+3];
+    const ux=bx-ax,uy=by-ay,vx=cx-bx,vy=cy-by;
+    const a=Math.hypot(ux,uy),b=Math.hypot(vx,vy),direkt=Math.hypot(cx-ax,cy-ay);
+    if(Math.min(a,b)<7||Math.max(a,b)>max||direkt<3||direkt>16||
+       a+b-direkt<22||ux*vx+uy*vy>-.96*a*b) continue;
+    if(amGleis([ax,ay],[cx,cy])) weg.push(i);
+  }
+  // Nicht bei einer beidseitig unsicheren Form mit direkt benachbarten Spitzen.
+  if(!weg.length||weg.length===2&&weg[1]===weg[0]+1) return p;
+  return p.filter((_,k)=>!weg.includes(k>>1));
+}
+
 /* ===== Linie, Haltestellenname ===== */
 function linieVon(name){ const m=/^(.*?)\s*\((\d+)\)$/.exec(name||''); return m?{linie:m[1],nr:m[2]}:{linie:name||'?',nr:''}; }
 function kurz(linie){ return linie.replace(/^FlixBus .*/,'Flix').replace(/^(ICE|IC|ECE|EC|RJ|rj|railjet|FLX|NJ|EN)\b.*/,'$1').slice(0,7); }
@@ -109,7 +177,7 @@ const fahrten = new Map();
 const FEEDS = /^(de-|eu-flixbus)/;       // Doppelte aus Nachbarländern (z. B. dk-rejseplanen) weglassen
 
 function nimmTeile(liste, jetzt){
-  const neu=new Map();
+  const neu=new Map(), amGleis=geladenerGleisKorridor();
   for(const x of liste){
     const t=x.trips&&x.trips[0], art=ART_VON[x.mode]; if(!t||!art||!x.polyline) continue;
     if(!FEEDS.test(t.tripId.split('_').slice(2).join('_'))) continue;
@@ -123,10 +191,12 @@ function nimmTeile(liste, jetzt){
     const bekannt=new Map(f.teile.map(s=>[s.k,s]));
     const frisch=teile.map(x=>{
       const k=x.from.stopId+'>'+x.to.stopId+'@'+x.scheduledDeparture, a=bekannt.get(k);
-      const gleich=a&&a.pl===x.polyline.length, p=gleich?a.p0:punkte(x.polyline,5);
-      return {k,p,p0:p,gk:gleich?a.gk:null,pg:gleich?a.pg:null,vonGl:x.from.track,nachGl:x.to.track,pl:x.polyline.length,von:x.from.name,nach:x.to.name,vonId:x.from.stopId,nachId:x.to.stopId,
+      const gleich=a&&a.pl===x.polyline, roh=gleich?a.roh:punkte(x.polyline,5);
+      const p=gleich&&a.p0!==roh?a.p0:ohneHalteSpitze(roh,f.art,amGleis), pfadGleich=gleich&&a.p0===p;
+      return {k,p,p0:p,roh,gk:pfadGleich?a.gk:null,pg:pfadGleich?a.pg:null,vonGl:x.from.track,nachGl:x.to.track,pl:x.polyline,von:x.from.name,nach:x.to.name,vonId:x.from.stopId,nachId:x.to.stopId,
         ab:+new Date(x.departure),an:+new Date(x.arrival),sab:+new Date(x.scheduledDeparture),san:+new Date(x.scheduledArrival),rt:!!x.realTime};
     }).filter(s=>s.p.length>=4||s.an>=s.ab).sort((a,b)=>a.sab-b.sab||a.san-b.san||a.ab-b.ab);
+    if(!frisch.length){ if(!f.teile.length) fahrten.delete(id); continue; }
     // bis zu zwei frühere Teilstücke behalten, damit lange Züge hinten Gleis haben
     const ks=new Set(frisch.map(s=>s.k)); let vorher=f.teile.filter(s=>!ks.has(s.k)&&s.san<=frisch[0].sab).slice(-2);
     while(vorher.length&&vorher[vorher.length-1].nachId!==frisch[0].vonId) vorher=[];

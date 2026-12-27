@@ -54,7 +54,7 @@ class Haeuserebene{
   /* --- Laden --- */
   leeren(){ this.lauf++; for(const t of this.k.values()) this.weg(t); this.k.clear(); this.gleis.clear(); this.netz.clear(); this.setze(null); this.sk=''; }
   weg(t){ if(!t.teile) return; const gl=this.gl; for(const p of t.teile){ gl.deleteVertexArray(p.va); gl.deleteBuffer(p.ib); } gl.deleteBuffer(t.vb); gl.deleteBuffer(t.hb); t.teile=null; t.dx=t.db=t.nr=t.hd=null; }
-  async wurzel(){ if(!this.w) this.w=holeJson(BKG+'lod2_3857_null.json').catch(e=>{ this.w=null; throw e; }); const j=await this.w; return j.root; }
+  async wurzel(){ if(!this.w) this.w=holeJson(BKG+'lod2_3857_null.json').then(j=>{ const r=j?.root; if(!Array.isArray(r?.box)||!r.box.slice(0,2).every(Number.isFinite)||r.box.length<2||!Array.isArray(r.children)) throw new Error('Ungültiger Gebäudeindex'); return r; }).catch(e=>{ this.w=null; throw e; }); return this.w; }
   async kennung(tx,ty){                   // Kachelnummer aus dem Verzeichnis; null = dort steht nichts
     const r=await this.wurzel(); for(const c of r.children){ const b=c.box; if(Math.abs(tx+r.box[0]-b[0])>b[2]/2+1||Math.abs(ty+r.box[1]-b[1])>b[3]/2+1) continue;
       const u=b[5]; if(!this.ix[u]) this.ix[u]=holeJson(BKG+u,30000).then(j=>new Map(j.root.children.map(x=>[x.b[0]+'/'+x.b[1],x.b[2]]))).catch(e=>{ delete this.ix[u]; throw e; });
