@@ -51,6 +51,19 @@ const REGIONEN = {
   saarbruecken:stadt('Saarbrücken',6.9950,49.2350,['A1','A6','A620','A623'])
 };
 
+/* Deutschlandkarte: Übersicht ohne Abfragen; Details nur für einen lokalen Ausschnitt. */
+const DE='deutschland', DE_BB=[47.2,5.85,55.15,15.10];
+const DE_KARTE={name:'Deutschland',c:[10.4,51.15],z:5.7,bb:DE_BB,ab:[],farben:{},gelenk:/^$/};
+const DE_ZOOM=10.5, DE_WARTE=15e3;
+function deAusschnitt(c,z){
+  if(!Number.isFinite(z)||z<DE_ZOOM||!c.every(Number.isFinite)) return null;
+  const [x,y]=c,[s,w,n,o]=DE_BB;
+  if(x<w||x>o||y<s||y>n) return null;
+  const bb=rahmen([x,y],.14,.24).map((v,i)=>i<2?Math.max(v,DE_BB[i]):Math.min(v,DE_BB[i]));
+  return {...DE_KARTE,c:[x,y],bb};
+}
+function deImAusschnitt(c,b){ return c[0]>=b[1]&&c[0]<=b[3]&&c[1]>=b[0]&&c[1]<=b[2]; }
+
 /* ===== Verkehrsmittel =====
    vmax in m/s, halt = angenommene Haltezeit in s, wagen = Längen der Wagen in m */
 const ARTEN = {
@@ -127,6 +140,7 @@ function nimmTeile(liste, jetzt){
       return {k,p,p0:p,gk:gleich?a.gk:null,pg:gleich?a.pg:null,vonGl:x.from.track,nachGl:x.to.track,pl:x.polyline.length,von:x.from.name,nach:x.to.name,vonId:x.from.stopId,nachId:x.to.stopId,
         ab:+new Date(x.departure),an:+new Date(x.arrival),sab:+new Date(x.scheduledDeparture),san:+new Date(x.scheduledArrival),rt:!!x.realTime};
     }).filter(s=>s.p.length>=4||s.an>=s.ab).sort((a,b)=>a.sab-b.sab||a.san-b.san||a.ab-b.ab);
+    if(!frisch.length){ if(!f.teile.length) fahrten.delete(id); continue; }
     // bis zu zwei frühere Teilstücke behalten, damit lange Züge hinten Gleis haben
     const ks=new Set(frisch.map(s=>s.k)); let vorher=f.teile.filter(s=>!ks.has(s.k)&&s.san<=frisch[0].sab).slice(-2);
     while(vorher.length&&vorher[vorher.length-1].nachId!==frisch[0].vonId) vorher=[];

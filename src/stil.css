@@ -59,3 +59,30 @@ svg path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;strok
 }
 @media(max-height:480px){#blatt{max-height:calc(100vh - 24px);top:12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+#de-laden{margin-top:7px;min-height:44px;max-width:100%;white-space:normal}#de-laden:disabled{background:var(--flaeche);color:var(--leise)}
+
+#dichte-modus{min-height:36px;font-size:14px;margin:1px 0 4px;padding:0 12px}
+#dichte-auswahl{margin-top:4px;font-size:13px}
+.dichte-filter{display:flex;gap:8px;margin:4px 0}
+.dichte-filter label{flex:1}
+.dichte-filter select{display:block;width:100%;height:34px;background:var(--flaeche);color:var(--tinte);border:1px solid var(--linie);border-radius:6px;padding:0 4px}
+#dichte-skala{display:flex;gap:10px;justify-content:space-between;margin:3px 8px 4px 0}
+#dichte-skala span{display:inline-flex;gap:3px;align-items:center;font-variant-numeric:tabular-nums}
+#dichte-skala i{display:inline-block;width:11px;height:7px;border-radius:4px}
+#dichte-auswahl summary{cursor:pointer}
+#dichte-auswahl details p{margin:4px 0}
+body.dicht #leiste,body.dicht #arten,body.dicht #b-suche,body.dicht #b-info{display:none}
+@media(min-width:761px){body.dicht #blatt{top:auto;bottom:32px;max-height:46vh}}
+@media(max-width:759px){body.dicht .maplibregl-ctrl-top-right{top:auto;bottom:16px}}
+
+.zp-check{display:flex;align-items:end;gap:4px;padding-bottom:8px;line-height:1.2}
+.zp-check input{width:17px;height:17px;margin:0 2px 0 0;accent-color:#16978d}
+.zp-legende{display:flex;gap:14px;margin:5px 0}
+.zp-legende span::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:#16978d}
+.zp-legende span+span::before{background:#784dde}
+
+/* Kompakte Fahrzeuginfo oberhalb von Tempo und Verspätung. */
+.fahrzeugtyp{margin:0 0 9px;padding:7px 9px;background:var(--flaeche);border-radius:8px;font-size:.875rem;line-height:1.28;overflow-wrap:anywhere}
+.fahrzeugtyp a{margin-inline-start:.5em;color:inherit;text-decoration:underline;text-underline-offset:.18em}
+.fahrzeugtyp small{display:block;font-size:.8125rem;opacity:.82;margin-top:3px}
