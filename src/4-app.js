@@ -43,6 +43,7 @@ function aktiviereRegion(k,r,deGeladen=false){
   $('#arten').replaceChildren(); hinweis(null); beleuchte(true); stand(); badge();
 }
 function setzeRegion(k,{start=false}={}){
+  dlSchliesse();
   if(!gueltigeRegion(k)) k='berlin';
   const land=k===DE,r=land?DE_KARTE:REGIONEN[k];
   aktiviereRegion(k,r);
@@ -70,7 +71,9 @@ function deSicht(){
   return {r:deAusschnitt(xy,zoom),innerhalb};
 }
 function deBedienung(){
-  const b=$('#de-laden'); b.hidden=Z.rk!==DE||dicht.an;
+  const b=$('#de-laden'); b.hidden=Z.rk!==DE||dicht.an||deLive.an;
+  $('#de-live-open').hidden=Z.rk!==DE||dicht.an;
+  $('#stand').hidden=deLive.an;
   if(b.hidden) return;
   const {r,innerhalb}=deSicht(), warte=Math.ceil((DE_WARTE-(zeitJetzt()-(Z.deAbruf||0)))/1000);
   b.disabled=!r||innerhalb||warte>0;
@@ -78,7 +81,7 @@ function deBedienung(){
   if(b.textContent!==t) b.textContent=t;
 }
 function ladeDeutschland(){
-  if(Z.rk!==DE||document.hidden||dicht.an) return;
+  if(Z.rk!==DE||document.hidden||dicht.an||deLive.an) return;
   const {r,innerhalb}=deSicht();
   if(!r||innerhalb||zeitJetzt()-(Z.deAbruf||0)<DE_WARTE) return;
   Z.deAbruf=zeitJetzt(); aktiviereRegion(DE,r,true); deBedienung(); ladeFahrten(); ladeHalte();
@@ -415,13 +418,14 @@ function start(){
   const mass=()=>{ DPR=Math.min(devicePixelRatio||1,2.5); cv.width=innerWidth*DPR; cv.height=innerHeight*DPR; }; mass(); addEventListener('resize',mass);
   map.on('load',()=>{ map.addLayer(haeuser,'haus'); map.addLayer(ebene,'hst'); map.on('moveend',()=>{ if(!Z.folge){ haeuser.pflege(); if(Z.region) pruefeDeutschland(); } }); setInterval(()=>{ if(!document.hidden){ haeuser.pflege(); Gleise.pflege(); } },700); setzeRegion(k,{start:true}); map.on('render',marken); requestAnimationFrame(schleife); });
   map.on('error',e=>console.warn('Karte:',e&&e.error&&e.error.message));
-  map.on('click',e=>{ if(dicht.an){dichtKlick(e);return;} const {x,y}=e.point, b=fahrzeugBei(x,y); if(b){ waehle(b,Z.folge?Z.folge.art:null); return; }
+  map.on('click',e=>{ if(dicht.an){dichtKlick(e);return;} if(deLive.an){dlKlick(e);return;} const {x,y}=e.point, b=fahrzeugBei(x,y); if(b){ waehle(b,Z.folge?Z.folge.art:null); return; }
     if(Z.folge) return; const w=GROB?16:8, q=map.queryRenderedFeatures([[x-w,y-w],[x+w,y+w]],{layers:['t-hst','hst']}); if(q.length){ q.sort((a,b)=>b.properties.w-a.properties.w); zeigeHalt(Z.halte[q[0].properties.k]); } else if(Z.blatt&&Z.blatt!=='licht'&&Z.blatt!=='ansicht') schliesse(); });
   if(!GROB) map.on('mousemove',e=>{ let n=!!fahrzeugBei(e.point.x,e.point.y); if(!n&&map.getZoom()>13) n=map.queryRenderedFeatures(e.point,{layers:['hst','t-hst']}).length>0; map.getCanvas().style.cursor=n?'pointer':''; });
   map.on('rotate',()=>{ $('#nord svg').style.transform=`rotate(${-map.getBearing()}deg)`; });
   kameraGriffe(map.getCanvasContainer());
   $('#de-laden').onclick=ladeDeutschland;
   dichtStart();
+  dlStart();
   $('#region').onchange=e=>{ const k=e.target.value; if(dicht.an)dichtWechsel(false,false); setzeRegion(k); };
   $('#b-suche').onclick=()=>suche($('#suche').hidden); $('#b-info').onclick=()=>Z.blatt==='info'?schliesse():(loese(),zeigeInfo()); $('#suchfeld').oninput=e=>treffer(e.target.value); $('#suchzu').onclick=()=>suche(false);
   $('#suchform').onsubmit=e=>{ e.preventDefault(); const b=$('#treffer button'); b&&b.click(); };

@@ -50,3 +50,9 @@ Little-Endian-Uint16-Paaren für Längen- und Breitengrad relativ zu 5,85° E un
 47,2° N; Skalierung 5.000 pro Grad. Dazu gehören die Feed-Prüfsummen und
 Fahrtanzahlen. Der Browser prüft beide Darstellungen, das Bündeln und die
 Rückkehr zur Live-Karte unter `tests/zugpunkte-browser.cjs`.
+
+### Deutschland-Live-Pilot
+
+- Echtzeit und Verspätungen: [GTFS.de GTFS-RT](https://gtfs.de/de/realtime/), veröffentlicht unter [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Die Karte verwendet datierte und exakt passenden Fahrten zugeordnete TripUpdates; der Anbieter garantiert keine Vollständigkeit.
+- Sollfahrplan: aktuelle regionale und Fernverkehrs-Feeds von GTFS.de auf Basis DELFI e. V. ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); Streckenformen daraus basieren auf [© OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright) und sind [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+- Bearbeitung: abgeleitete gerundete Zeitstichprobe entlang zugeordneter Shapes. Die **offene Datennutzung und Quellenangaben bleiben erhalten**; der Rohfeed und der Realtime-Snapshot werden nicht in Git gespeichert. Ein mitgelieferter privater Archivstand nennt die Quelle auch in der Kartenattribuierung. Die Original- und abgeleiteten Daten sind nicht urheberrechtlich Teil der MIT-Softwarelizenz.

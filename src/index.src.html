@@ -32,6 +32,13 @@
     <button class="knopf" id="dichte-modus" aria-pressed="false" type="button">Streckendichte</button>
     <p id="stand" role="status">Lade Karte …</p>
     <button class="knopf" id="de-laden" type="button" hidden>Fahrzeuge hier laden</button>
+    <button class="knopf" id="de-live-open" type="button" aria-pressed="false" hidden>Deutschland Live (Pilot)</button>
+    <section id="de-live-panel" class="leise" aria-label="Deutschlandweite Zugübersicht" hidden>
+      <label>Zugtyp <select id="de-live-filter"><option value="alle">Alle Züge</option><option value="fern">Fernverkehr</option><option value="regional">Regionalbahn</option><option value="s">S-Bahn</option></select></label>
+      <label class="zp-check"><input id="de-live-only" type="checkbox"> Nur Fahrten mit Meldung</label>
+      <p id="de-live-status" role="status"></p>
+      <p>Entlang der Fahrplanstrecke geschätzt, nicht gleisgenau und kein GPS. Bus, Tram und U-Bahn bleiben in der lokalen Ansicht.</p>
+    </section>
     <section id="dichte-auswahl" aria-label="Filter für Streckendichte" hidden>
       <div class="dichte-filter">
         <label>Darstellung <select id="fahrplan-darstellung"><option value="linien">Strecken</option><option value="punkte">Zugpunkte</option></select></label>
@@ -72,6 +79,7 @@
 <div id="hinweis" role="alert" hidden></div>
 <noscript><p style="position:fixed;inset:0;display:grid;place-items:center;background:#fff;color:#111">Diese Karte braucht JavaScript.</p></noscript>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
+<script id="de-live-archiv" type="application/json">/*DE_LIVE_ARCHIV*/</script>
 <script id="zugpunktdaten" type="application/json">/*ZUGPUNKTE*/</script>
 <script id="fahrplandaten" type="application/json">/*DICHTE*/</script>
 <script>

@@ -106,3 +106,23 @@ danach; andernfalls zeigt sie nur die bekannte Fahrzeugkategorie.
 `tests/fahrzeuggrafiken-browser.cjs` prüft das Öffnen per Tap/Klick sowie
 den Wechsel der Mini-Modelle bei 320 und 1280 Pixeln. Es nutzt dieselben
 Playwright-/MapLibre-Variablen wie der Deutschlandtest und simulierte Fahrtdaten.
+
+### Deutschland Live: Zugpilot
+
+Unter **Deutschland → Deutschland Live (Pilot)** zeigt die Karte Regionalzüge, S-Bahn und Fernzüge als farblich getrennte Gruppen/Punkte. Türkis bedeutet: Die Position nutzt eine passende Echtzeitmeldung; Grau: nur Fahrplan oder Archivstand. Tippen öffnet Linie und Haltepaar. Die Position wird entlang der GTFS-Fahrplanstrecke geschätzt. Das ist keine GPS-Meldung und keine Bestätigung des tatsächlich benutzten Gleises. Lokaler Stadtverkehr und die Streckendichte bleiben separat.
+
+Die Karte liest nur `./rail-live-de.json`, nicht direkt den nationalen Rohfeed. Ein zentraler Job (Python 3.10+; keine zusätzlichen Bibliotheken) baut den Tagesindex einmal aus den aktuellen [regionalen](https://gtfs.de/de/feeds/de_rv_shapes/) und [Fernverkehrs-](https://gtfs.de/de/feeds/de_fv_shapes/)GTFS-Shapes und schreibt einen kompakten JSON-Snapshot atomar. Nicht gleichzeitig pollende Browser, sondern ein Job sollte alle 45–60 Sekunden den [veröffentlichten GTFS-RT-Feed](https://gtfs.de/de/realtime/) abrufen. Den Job nach Kalenderdatum täglich mit beiden konsistenten Fahrplantabellen starten; keine Server-Automation/Produktionsveröffentlichung ist in diesem Pilot eingerichtet.
+
+```sh
+python3 scripts/de_live_rail.py index --regional rv-shapes.zip --fern fv-shapes.zip --index daily.sqlite
+python3 scripts/de_live_rail.py snapshot --index daily.sqlite --output rail-live-de.json
+```
+
+Der zweite Befehl kann für einen reproduzierbaren Test `--rt sample.pb` annehmen; der Index braucht dann `--date YYYY-MM-DD` passend zum Feed-Zeitstempel. Nach drei Minuten wird ein Snapshot als Archiv gekennzeichnet. Ein Archiv kann für eine einmalige private Vorschau direkt in das HTML eingebettet werden; es ist **keine Live-Datenverbindung**:
+
+```sh
+npm ci
+RAIL_LIVE_DE_ARCHIVE=rail-live-de.json RAIL_LIVE_DE_OUTPUT=Deutschland-Live-Archiv.html npm run build
+```
+
+Sicherheitsnetz für Geometrie: keine Gerade zwischen Halten. Nur aufsteigende Shape-Distanzen mit höchstens 120 m Abstand je Fahrplanhalt, keine Interpolation über eine Shape-Lücke >7 km. Die ausgeblendeten Kandidaten werden separat gezählt. Realtime wird nur bei passender Fahrt-ID und Betriebstag verwendet; unbekannte oder unbrauchbare Zeitänderungen werden nicht als Echtzeit gezählt. Doppelte widersprüchliche Meldungen werden nicht geraten, ausdrücklich gestrichene Fahrten werden entfernt. Die Landesbox kann angrenzende Grenzabschnitte enthalten. Keine vollständige Deutschland-Abdeckungsquote, keine Bus-, Tram- oder U-Bahn-Daten aus dem nationalen Pilot.

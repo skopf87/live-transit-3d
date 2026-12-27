@@ -96,3 +96,9 @@ body.dicht #leiste,body.dicht #arten,body.dicht #b-suche,body.dicht #b-info{disp
   #blatt header .fahrt-kopftext h2{font-size:20px}
   #blatt header .fahrt-kopftext p{overflow-wrap:anywhere}
 }
+
+#de-live-panel{display:flex;flex-wrap:wrap;gap:.45rem .7rem;align-items:center;margin-top:.5rem}
+#de-live-panel[hidden]{display:none}
+#de-live-panel p{width:100%;margin:0}
+#de-live-panel select{max-width:100%;font:inherit}
+#de-live-open[aria-pressed=true]{background:#194f5e;color:#fff}
