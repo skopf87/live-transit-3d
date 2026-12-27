@@ -304,10 +304,10 @@ async function waehle(f,art){
   }catch(e){ console.warn('Fahrt:',e); if(Z.wahl===f){ Z.fd={f,fehler:true,H:[]}; zeigeFahrt(f); } }
 }
 function zeigeFahrt(f){
-  const t=zeitJetzt(), c=farbe(f,t), d=Z.fd&&Z.fd.f===f?Z.fd:null, F=Z.folge&&Z.folge.f===f?Z.folge.art:null;
-  const typ=fahrzeugtyp(f,Z.rk,d?.betreiber);
+  const t=zeitJetzt(), bekannt=Object.hasOwn(ARTEN,f.art), c=bekannt?farbe(f,t):'#69778b', d=Z.fd&&Z.fd.f===f?Z.fd:null, F=Z.folge&&Z.folge.f===f?Z.folge.art:null;
+  const typ=fahrzeugtyp(f,Z.rk,d?.betreiber), artname=bekannt?ARTEN[f.art].name:'Fahrzeug';
   const knopf=(a,n)=>h('button',{'aria-pressed':String(F===a),onclick:()=>{ if(F===a) loese(); else folge(f,a); }},n);
-  blatt('fahrt',[schildchen(f.linie,c,1),h('div',{},h('h2',{},d&&d.ziel?halt(d.ziel,Z.region):ARTEN[f.art].name),h('p',{class:'leise'},[ARTEN[f.art].name,f.nr?'Zug '+f.nr:null,d&&d.betreiber&&!/^DVB-|^LVB/.test(d.betreiber)?d.betreiber:null].filter(Boolean).join(' · ')))],
+  blatt('fahrt',[schildchen(f.linie,c,1),fahrzeugbild(f,typ),h('div',{class:'fahrt-kopftext'},h('h2',{},d&&d.ziel?halt(d.ziel,Z.region):artname),h('p',{class:'leise'},[artname,f.nr?'Zug '+f.nr:null,d&&d.betreiber&&!/^DVB-|^LVB/.test(d.betreiber)?d.betreiber:null].filter(Boolean).join(' · ')))],
     h('p',{class:'fahrzeugtyp',id:'fahrzeugtyp'},h('span',{},typ.titel+': '),h('strong',{},typ.name),
       typ.quelle?h('a',{href:typ.quelle,target:'_blank',rel:'noopener noreferrer','aria-label':'Quelle zum Fahrzeugmodell'},'Quelle'):null,
       h('small',{},'Konkretes Fahrzeug nicht bestätigt')),

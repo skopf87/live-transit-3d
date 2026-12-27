@@ -97,3 +97,12 @@ beim Herauszoomen sichtbar, solange er in der herausgezoomten Ansicht sichtbar b
 ## Fahrzeugmodelle
 
 Im Fahrtdetail stehen belegte Flottenbeispiele oder dokumentierte Fahrzeuge einer Linie. Sie sind keine Identifikation der konkreten Fahrt; ohne belastbares Beispiel bleibt es bei der Fahrzeugart. Quellen sind jeweils am Eintrag verlinkt.
+
+Das Mini-Modell im Fahrtdetail ist eine selbst gezeichnete, schematische
+Seitenansicht, keine Rekonstruktion des live eingesetzten Fahrzeugs. Wo ein
+Flotten- oder Linienbeispiel belegt ist, richtet sich auch die Illustration
+danach; andernfalls zeigt sie nur die bekannte Fahrzeugkategorie.
+
+`tests/fahrzeuggrafiken-browser.cjs` prüft das Öffnen per Tap/Klick sowie
+den Wechsel der Mini-Modelle bei 320 und 1280 Pixeln. Es nutzt dieselben
+Playwright-/MapLibre-Variablen wie der Deutschlandtest und simulierte Fahrtdaten.

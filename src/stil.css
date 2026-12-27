@@ -86,3 +86,13 @@ body.dicht #leiste,body.dicht #arten,body.dicht #b-suche,body.dicht #b-info{disp
 .fahrzeugtyp{margin:0 0 9px;padding:7px 9px;background:var(--flaeche);border-radius:8px;font-size:.875rem;line-height:1.28;overflow-wrap:anywhere}
 .fahrzeugtyp a{margin-inline-start:.5em;color:inherit;text-decoration:underline;text-underline-offset:.18em}
 .fahrzeugtyp small{display:block;font-size:.8125rem;opacity:.82;margin-top:3px}
+
+/* Die dekorative, nicht interaktive Fahrzeugansicht steht am Fahrtnamen. */
+#blatt .titel{min-width:0}
+#blatt header .fahrt-kopftext{min-width:0;flex:1}
+#blatt .fahrt-mini{display:block;flex:none;width:clamp(50px,16vw,75px);height:auto}
+@media(max-width:430px){
+  body[data-blatt=fahrt] #blatt .titel{gap:7px}
+  #blatt header .fahrt-kopftext h2{font-size:20px}
+  #blatt header .fahrt-kopftext p{overflow-wrap:anywhere}
+}
